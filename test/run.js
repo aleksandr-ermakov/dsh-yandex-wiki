@@ -1,0 +1,11 @@
+/**
+ * In-process test entry: imports every suite so `node test/run.js` works even
+ * where the test runner cannot spawn child processes (restricted sandboxes).
+ */
+
+import './config.test.js';
+import './wiki-client.test.js';
+import './render.test.js';
+import './skills.test.js';
+import './tools.test.js';
+import './client-wiring.test.js';

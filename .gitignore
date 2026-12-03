@@ -1,0 +1,19 @@
+# Local scratch (asar helpers and one-off probes)
+.tmp/
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.secret
+
+# Dependencies and build output
+node_modules/
+coverage/
+
+# Logs and editor/OS files
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

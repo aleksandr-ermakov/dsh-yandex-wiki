@@ -1,0 +1,61 @@
+{
+  "name": "dsh-plugin-yandex-wiki",
+  "version": "0.1.2",
+  "description": "Yandex Wiki connector for DeepSeek Harness: search and read pages, edit content, comments, and attachments, with an authorization wizard that keeps the OAuth token in the profile credential store.",
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "yandex-wiki",
+    "wiki",
+    "yandex-360",
+    "connector",
+    "agent-tool",
+    "skills"
+  ],
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "skills",
+    "locale",
+    "docs",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "TODO.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": ">=0.2.0-rc.1"
+  },
+  "scripts": {
+    "test": "node test/run.js",
+    "test:runner": "node --test test/",
+    "check": "node --check index.js && node --check client.js && node --check lib/config.js && node --check lib/wiki-client.js && node --check lib/render.js && node --check lib/tools.js && node --check lib/skills.js",
+    "pack:check": "npm pack --dry-run"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes/client",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
+    }
+  },
+  "license": "MIT"
+}

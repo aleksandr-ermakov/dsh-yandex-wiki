@@ -1,0 +1,25 @@
+# dsh-plugin-yandex-wiki bundle patch: one Host row plus the client manifest in package.json.
+# Any field below can be overridden in the profile's own patch layer (later layers win).
+- insert:
+    - id: yandex-wiki
+      name: dsh-plugin-yandex-wiki
+      config:
+        # Credential reference resolved through the profile credential store.
+        # The OAuth token itself never lives in this file; see the setup wizard
+        # in Settings → Plugins → Yandex Wiki.
+        tokenEnv: YANDEX_WIKI_TOKEN
+        # Wiki Public API base URL and the web origin used for citations.
+        baseUrl: https://api.wiki.yandex.net/v1
+        webUrl: https://wiki.yandex.ru
+        # OAuth application id: the wizard builds the authorize link from it.
+        # Not a secret; it is written by the wizard, not by hand.
+        clientId: ''
+        # Organization identifier sent as X-Org-Id (Yandex 360 for business).
+        # The wizard fills it from X-Org-Id in Tracker → Administration → Organizations.
+        orgId: ''
+        # Per-request timeout in milliseconds.
+        timeoutMs: 30000
+        # Default page size for search, descendants, comments, and attachments (1-50).
+        pageSize: 20
+        # How many content characters wiki_get_page returns in one call.
+        maxContentChars: 20000

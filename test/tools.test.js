@@ -1,0 +1,453 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { registerTools } from '../lib/tools.js';
+
+const ORIGINAL_FETCH = globalThis.fetch;
+
+/**
+ * Build a tool harness with a fake fetch and a fake plugin context.
+ * @param {{
+ *   token?: string | undefined,
+ *   responses?: Record<string, unknown | ((request: {url: string, body: any}) => unknown)>,
+ *   orgId?: string,
+ *   clientId?: string,
+ * }} [options] harness options
+ * @returns {{tools: Map<string, any>, calls: any[], deps: any, restore: () => void}} harness
+ */
+function harness(options = {}) {
+  const token = 'token' in options ? options.token : 'y0_test_token';
+  const responses = options.responses ?? {};
+  const calls = [];
+  const tools = new Map();
+
+  globalThis.fetch = async (url, init) => {
+    const parsed = new URL(String(url));
+    const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
+    calls.push({ url: String(url), path: parsed.pathname, method: init.method, headers: init.headers, body });
+    const key = `${init.method} ${parsed.pathname}`;
+    let answer = responses[key];
+    if (typeof answer === 'function') answer = answer({ url: String(url), body });
+    const status = answer === undefined ? 200 : (answer.__status ?? 200);
+    const payload = answer === undefined ? {} : (answer.__status ? answer.body : answer);
+    return {
+      ok: status < 400,
+      status,
+      statusText: 'test',
+      text: async () => JSON.stringify(payload ?? {}),
+    };
+  };
+
+  const deps = {
+    settings: {
+      tokenEnv: 'YANDEX_WIKI_TOKEN',
+      baseUrl: 'https://api.wiki.yandex.net/v1',
+      timeoutMs: 30_000,
+      pageSize: 20,
+      maxContentChars: 10_000,
+    },
+    live: {
+      orgId: () => options.orgId ?? '1234567890',
+      clientId: () => options.clientId ?? 'abcdef0123456789',
+      webUrl: () => 'https://wiki.yandex.ru',
+      authorizeUrl: () => 'https://oauth.yandex.ru/authorize?response_type=token&client_id=abcdef0123456789',
+    },
+    resolveToken: async () => token,
+    describeToken: async () => ({
+      reference: 'YANDEX_WIKI_TOKEN',
+      configured: token !== undefined,
+      ...(token === undefined ? {} : { source: 'profile' }),
+    }),
+    schemaState: { present: true },
+  };
+
+  registerTools({ tools: { register: (definition) => { tools.set(definition.name, definition); return () => {}; } } }, deps);
+
+  return { tools, calls, deps, restore: () => { globalThis.fetch = ORIGINAL_FETCH; } };
+}
+
+/**
+ * Execute one tool with a fresh abort signal.
+ * @param {Map<string, any>} tools tool registry
+ * @param {string} name tool name
+ * @param {Record<string, unknown>} [args] arguments
+ * @returns {Promise<any>} tool value
+ */
+function run(tools, name, args = {}) {
+  const tool = tools.get(name);
+  assert.ok(tool, `tool ${name} is registered`);
+  return tool.execute(args, { signal: new AbortController().signal });
+}
+
+test('every documented tool is registered', () => {
+  const { tools, restore } = harness();
+  try {
+    assert.deepEqual([...tools.keys()].sort(), [
+      'wiki_add_comment',
+      'wiki_append_content',
+      'wiki_create_page',
+      'wiki_delete_page',
+      'wiki_get_page',
+      'wiki_list_attachments',
+      'wiki_list_comments',
+      'wiki_list_descendants',
+      'wiki_search',
+      'wiki_status',
+      'wiki_update_page',
+    ]);
+    for (const tool of tools.values()) {
+      assert.equal(tool.parameters.type, 'object');
+      assert.equal(typeof tool.execute, 'function');
+      assert.equal(typeof tool.output.render, 'function');
+    }
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_status explains the setup when no token is configured', async () => {
+  const { tools, calls, restore } = harness({ token: undefined });
+  try {
+    const value = await run(tools, 'wiki_status');
+    assert.equal(value.ok, false);
+    assert.match(value.text, /not connected/);
+    assert.match(value.text, /oauth\.yandex\.ru\/authorize\?response_type=token/);
+    assert.equal(calls.length, 0);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_status verifies the token against /users/me', async () => {
+  const { tools, calls, restore } = harness({
+    responses: {
+      'GET /v1/users/me': {
+        username: 'ivanov',
+        home_cluster: 'users/ivanov',
+        identity: { uid: '12345' },
+        org: { dir_id: '1234567890', collab_id: 'c-1' },
+      },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_status');
+    assert.equal(value.ok, true);
+    assert.match(value.text, /Signed in as: ivanov/);
+    assert.match(value.text, /Organization dir_id: 1234567890/);
+    assert.match(value.text, /The token works/);
+    assert.equal(calls[0].headers.authorization, 'OAuth y0_test_token');
+    assert.equal(calls[0].headers['x-org-id'], '1234567890');
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_status reports a rejected token without throwing', async () => {
+  const { tools, restore } = harness({
+    responses: { 'GET /v1/users/me': { __status: 401, body: { error_code: 'UNAUTHORIZED', debug_message: 'Invalid token' } } },
+  });
+  try {
+    const value = await run(tools, 'wiki_status');
+    assert.equal(value.ok, false);
+    assert.match(value.text, /Verification failed: Invalid token/);
+    assert.match(value.text, /WIKI_UNAUTHORIZED/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_search posts the query and renders hits', async () => {
+  const { tools, calls, restore } = harness({
+    responses: {
+      'POST /v1/search': {
+        results: [{ title: 'Регламент', slug: 'team/reg', type: 'page', modified_at: '2026-01-02T10:00:00Z', content: 'Текст' }],
+        next_cursor: 'page-2',
+      },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_search', { query: 'регламент' });
+    assert.equal(value.count, 1);
+    assert.equal(value.nextCursor, 'page-2');
+    assert.match(value.text, /\[Регламент\]\(https:\/\/wiki\.yandex\.ru\/team\/reg\)/);
+    assert.match(value.text, /Next page cursor: page-2/);
+    assert.deepEqual(calls[0].body, { query: 'регламент', limit: 20, cursor: 1 });
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_get_page reads a page and reports the next content offset', async () => {
+  const content = 'a'.repeat(50);
+  const { tools, calls, restore } = harness({
+    responses: {
+      'GET /v1/pages': { id: 42, slug: 'team/plan', title: 'План', page_type: 'wysiwyg', content, last_revision_id: 17 },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_get_page', { slug: 'team/plan', maxContentChars: 1000 });
+    assert.equal(value.id, 42);
+    assert.match(value.text, /Page: План/);
+    assert.match(value.text, /Content:/);
+    assert.match(calls[0].url, /fields=content%2Cattributes%2Cbreadcrumbs%2Clast_revision_id/);
+    assert.equal(value.nextOffset, undefined);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_get_page truncates long content and names the next offset', async () => {
+  const content = 'x'.repeat(5000);
+  const { tools, restore } = harness({
+    responses: { 'GET /v1/pages/42': { id: 42, slug: 'team/plan', title: 'План', content } },
+  });
+  try {
+    const value = await run(tools, 'wiki_get_page', { pageId: 42, maxContentChars: 1000 });
+    assert.equal(value.nextOffset, 1000);
+    assert.match(value.text, /content truncated at character 1000 of 5000/);
+    assert.match(value.text, /contentOffset=1000/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_get_page can skip the body', async () => {
+  const { tools, calls, restore } = harness({
+    responses: { 'GET /v1/pages/42': { id: 42, slug: 'team/plan', title: 'План' } },
+  });
+  try {
+    const value = await run(tools, 'wiki_get_page', { pageId: 42, includeContent: false });
+    assert.doesNotMatch(value.text, /Content:/);
+    assert.doesNotMatch(calls[0].url, /content/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_get_page reports a missing page as not found', async () => {
+  const { tools, restore } = harness({ responses: { 'GET /v1/pages': {} } });
+  try {
+    await assert.rejects(run(tools, 'wiki_get_page', { slug: 'team/none' }), /No page at team\/none/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_get_page accepts a negative service page id', async () => {
+  const { tools, calls, restore } = harness({
+    responses: { 'GET /v1/pages/-102': { id: -102, slug: 'users/ai', title: 'Личный раздел', content: 'x' } },
+  });
+  try {
+    const value = await run(tools, 'wiki_get_page', { pageId: -102 });
+    assert.equal(value.id, -102);
+    assert.match(calls[0].path, /-102$/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_list_descendants lists subpages', async () => {
+  const { tools, calls, restore } = harness({
+    responses: {
+      'GET /v1/pages': { id: 42, slug: 'team', title: 'Team' },
+      'GET /v1/pages/42/descendants': { results: [{ id: 1, slug: 'team/a', title: 'A', page_type: 'page' }] },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_list_descendants', { slug: 'team' });
+    assert.equal(value.count, 1);
+    assert.match(value.text, /1 subpage\(s\) under team/);
+    assert.match(calls[0].url, /slug=team/);
+    assert.match(calls[1].path, /\/pages\/42\/descendants$/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_list_descendants requires a target', async () => {
+  const { tools, calls, restore } = harness();
+  try {
+    await assert.rejects(run(tools, 'wiki_list_descendants', {}), /pass slug or pageId/);
+    assert.equal(calls.length, 0);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_list_descendants reads a personal section root by id', async () => {
+  const { tools, calls, restore } = harness({
+    responses: {
+      'GET /v1/pages': { id: -102, slug: 'users/ai', title: 'Личный раздел' },
+      'GET /v1/pages/-102/descendants': { results: [] },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_list_descendants', { slug: 'users/ai' });
+    assert.equal(value.count, 0);
+    assert.match(value.text, /No subpages under users\/ai/);
+    assert.match(calls[1].path, /\/pages\/-102\/descendants$/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_create_page sends the documented body', async () => {
+  const { tools, calls, restore } = harness({
+    responses: { 'POST /v1/pages': { id: 7, slug: 'team/new', title: 'Новая', last_revision_id: 1 } },
+  });
+  try {
+    const value = await run(tools, 'wiki_create_page', { slug: 'team/new', title: 'Новая', content: '# Текст' });
+    assert.equal(value.id, 7);
+    assert.match(value.text, /Created page/);
+    assert.deepEqual(calls[0].body, { slug: 'team/new', title: 'Новая', content: '# Текст' });
+    assert.match(calls[0].url, /fields=last_revision_id/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_update_page resolves a slug before writing', async () => {
+  const { tools, calls, restore } = harness({
+    responses: {
+      'GET /v1/pages': { id: 42, slug: 'team/plan', title: 'План' },
+      'POST /v1/pages/42': { id: 42, slug: 'team/plan', title: 'План 2', last_revision_id: 18 },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_update_page', { slug: 'team/plan', title: 'План 2' });
+    assert.equal(value.id, 42);
+    assert.equal(calls.length, 2);
+    assert.deepEqual(calls[1].body, { title: 'План 2' });
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_update_page refuses an empty update', async () => {
+  const { tools, restore } = harness();
+  try {
+    await assert.rejects(run(tools, 'wiki_update_page', { pageId: 1 }), /nothing to update/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_append_content defaults to the bottom of the page', async () => {
+  const { tools, calls, restore } = harness({
+    responses: { 'POST /v1/pages/42/append-content': { id: 42, slug: 'team/plan', title: 'План' } },
+  });
+  try {
+    const value = await run(tools, 'wiki_append_content', { pageId: 42, content: '{% note %}Текст{% endnote %}' });
+    assert.equal(value.id, 42);
+    assert.deepEqual(calls[0].body, { content: '{% note %}Текст{% endnote %}', body: { location: 'bottom' } });
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_delete_page reports the recovery token', async () => {
+  const { tools, calls, restore } = harness({
+    responses: {
+      'GET /v1/pages/42': { id: 42, slug: 'team/old', title: 'Старая страница' },
+      'DELETE /v1/pages/42': { recovery_token: '11111111-2222-3333-4444-555555555555' },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_delete_page', { pageId: 42 });
+    assert.equal(value.id, 42);
+    assert.equal(value.title, 'Старая страница');
+    assert.equal(value.recoveryToken, '11111111-2222-3333-4444-555555555555');
+    assert.match(value.text, /Deleted page «Старая страница» \(id 42\)/);
+    assert.match(value.text, /Subpages were kept/);
+    assert.match(value.text, /POST \/v1\/recovery_tokens\/11111111-2222-3333-4444-555555555555\/recover/);
+    assert.equal(calls[1].method, 'DELETE');
+    assert.doesNotMatch(calls[1].url, /recursive/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_delete_page can delete subpages and resolves a slug', async () => {
+  const { tools, calls, restore } = harness({
+    responses: {
+      'GET /v1/pages': { id: -102, slug: 'users/ai', title: 'Личный раздел' },
+      'GET /v1/pages/-102': { id: -102, slug: 'users/ai', title: 'Личный раздел' },
+      'DELETE /v1/pages/-102': { recovery_token: 'r-2' },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_delete_page', { slug: 'users/ai', recursive: true });
+    assert.equal(value.recoveryToken, 'r-2');
+    assert.match(value.text, /Subpages were deleted too/);
+    assert.equal(calls[2].method, 'DELETE');
+    assert.match(calls[2].url, /recursive=true/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_add_comment replies in a thread', async () => {
+  const { tools, calls, restore } = harness({
+    responses: { 'POST /v1/pages/42/comments': { id: 99 } },
+  });
+  try {
+    const value = await run(tools, 'wiki_add_comment', { pageId: 42, body: 'Ответ', parentId: 5, threadId: 5 });
+    assert.equal(value.id, 99);
+    assert.deepEqual(calls[0].body, { body: 'Ответ', parent_id: 5, thread_id: 5 });
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_list_attachments renders files with download links', async () => {
+  const { tools, restore } = harness({
+    responses: {
+      'GET /v1/pages/42/attachments': {
+        results: [{ id: 4, name: 'схема.pdf', mimetype: 'application/pdf', size: '1.2', download_url: 'https://api/x' }],
+      },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_list_attachments', { pageId: 42 });
+    assert.equal(value.count, 1);
+    assert.match(value.text, /схема\.pdf/);
+    assert.match(value.text, /\[download\]\(https:\/\/api\/x\)/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_status reports a missing credential service explicitly', async () => {
+  const { tools, deps, restore } = harness({ token: undefined });
+  try {
+    deps.describeToken = async () => ({ reference: 'YANDEX_WIKI_TOKEN', configured: false, service: false });
+    registerTools(
+      { tools: { register: (definition) => { tools.set(definition.name, definition); return () => {}; } } },
+      deps,
+    );
+    const value = await run(tools, 'wiki_status');
+    assert.match(value.text, /Credential service: unavailable/);
+  } finally {
+    restore();
+  }
+});
+
+test('a tool without a token raises the setup instructions', async () => {
+  const { tools, restore } = harness({ token: undefined });
+  try {
+    await assert.rejects(run(tools, 'wiki_search', { query: 'x' }), /Yandex Wiki is not connected/);
+  } finally {
+    restore();
+  }
+});
+
+test('an API failure reaches the model with its hint', async () => {
+  const { tools, restore } = harness({
+    responses: { 'POST /v1/search': { __status: 403, body: { error_code: 'FORBIDDEN', debug_message: 'Access denied' } } },
+  });
+  try {
+    await assert.rejects(run(tools, 'wiki_search', { query: 'x' }), /Access denied[\s\S]*Hint:[\s\S]*Code: WIKI_FORBIDDEN/);
+  } finally {
+    restore();
+  }
+});

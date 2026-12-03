@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" role="img" aria-label="Wiki page card, an authorization link, and a settings panel with a stored token">
+  <g fill="none" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="56" y="52" width="196" height="196" rx="14" fill="#94A3B8" fill-opacity="0.08"/>
+    <path d="M76 86h116"/>
+    <path d="M76 112h156"/>
+    <path d="M76 134h156"/>
+    <path d="M76 156h104"/>
+    <path d="M76 190h156"/>
+    <path d="M76 212h72"/>
+  </g>
+
+  <g fill="none" stroke="#F5A623" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M286 150h44"/>
+    <path d="M316 134l16 16-16 16"/>
+  </g>
+
+  <g fill="none" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="368" y="52" width="216" height="196" rx="14" fill="#94A3B8" fill-opacity="0.08"/>
+    <rect x="390" y="96" width="172" height="26" rx="8"/>
+    <rect x="390" y="138" width="172" height="26" rx="8"/>
+    <path d="M404 151h96"/>
+  </g>
+
+  <g fill="#F5A623">
+    <circle cx="404" cy="151" r="3.4"/>
+    <circle cx="420" cy="151" r="3.4"/>
+    <circle cx="436" cy="151" r="3.4"/>
+    <circle cx="452" cy="151" r="3.4"/>
+    <circle cx="468" cy="151" r="3.4"/>
+    <circle cx="484" cy="151" r="3.4"/>
+  </g>
+
+  <g fill="none" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M462 216h84"/>
+  </g>
+
+  <g fill="none" stroke="#3FA97A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="506" cy="216" r="14" fill="#3FA97A" fill-opacity="0.16"/>
+    <path d="M499 216l5 5 9-10"/>
+  </g>
+
+  <g fill="none" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="390" y="206" width="78" height="20" rx="7"/>
+    <path d="M404 216h30"/>
+  </g>
+
+  <g fill="none" stroke="#F5A623" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="398" y="82" width="20" height="16" rx="4" fill="#F5A623" fill-opacity="0.18"/>
+    <path d="M403 82v-5a5 5 0 0 1 10 0v5"/>
+  </g>
+
+  <g fill="none" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M430 92h88"/>
+  </g>
+</svg>
