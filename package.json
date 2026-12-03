@@ -14,6 +14,14 @@
   ],
   "type": "module",
   "main": "index.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aleksandr-ermakov/dsh-yandex-wiki.git"
+  },
+  "homepage": "https://github.com/aleksandr-ermakov/dsh-yandex-wiki#readme",
+  "bugs": {
+    "url": "https://github.com/aleksandr-ermakov/dsh-yandex-wiki/issues"
+  },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
