@@ -1,7 +1,6 @@
 {
   "meta": {
     "title": "Yandex Wiki",
-    "description": "Search and read Yandex Wiki pages, edit content, comments, and attached files. The settings wizard walks through OAuth: it builds the authorize link from your application ClientID and stores the token in the profile credential store instead of the configuration. Calls run as your own account, so Wiki enforces your page rights; file upload and dynamic tables are not supported yet.",
-    "detail": "docs/DETAIL.md"
+    "description": "Search and read Yandex Wiki pages, edit content, comments, and attached files. The settings wizard walks through OAuth: it builds the authorize link from your application ClientID and stores the token in the profile credential store instead of the configuration. Calls run as your own account, so Wiki enforces your page rights; file upload and dynamic tables are not supported yet."
   }
 }

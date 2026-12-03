@@ -1,0 +1,69 @@
+# Yandex Wiki for DeepSeek Harness
+
+[Русский](README.md) | **English**
+
+The plugin connects Yandex Wiki to DeepSeek Harness. Requests run as your own account, so Wiki enforces the
+rights: what you cannot do in the browser, the agent cannot do either.
+
+Requires DeepSeek Harness `>= 0.2.0-rc.1` (verified on `0.2.2-rc.5`).
+
+## Capabilities
+
+| What it does | Tool |
+|---|---|
+| Searches page and file text | `wiki_search` |
+| Reads a page by address or id, with a content window | `wiki_get_page` |
+| Shows the subpage tree at any depth | `wiki_list_descendants` |
+| Creates a page | `wiki_create_page` |
+| Changes a page title and body | `wiki_update_page` |
+| Appends a fragment at the top, the bottom, or after an anchor | `wiki_append_content` |
+| Deletes a page and returns a recovery token | `wiki_delete_page` |
+| Reads comments and replies in a thread | `wiki_list_comments`, `wiki_add_comment` |
+| Lists attached files with download links | `wiki_list_attachments` |
+| Verifies the connection and shows the acting account | `wiki_status` |
+
+Two skills ship with the tools — `yandex-wiki-connect` and `yandex-wiki-pages`: the agent handles 401/403/404
+answers and YFM markup on its own, without instructions from you.
+
+Not supported yet: file upload (listing and download by link work), dynamic tables, and restoring deleted
+pages.
+
+## Installation
+
+The plugin installs from GitHub: `github:aleksandr-ermakov/dsh-yandex-wiki`.
+
+**Through the agent** — ask in chat: “install the plugin `github:aleksandr-ermakov/dsh-yandex-wiki`”. The
+agent installs the bundle and enables it.
+
+**In a terminal:**
+
+```powershell
+dsh plugin add github:aleksandr-ermakov/dsh-yandex-wiki
+```
+
+Then switch “Yandex Wiki” on the **Plugins** page in the sidebar if it is still off.
+
+**From a local clone** — for development:
+
+```powershell
+git clone https://github.com/aleksandr-ermakov/dsh-yandex-wiki
+dsh plugin add .\dsh-yandex-wiki
+```
+
+The plugin installs into the profile and applies to every session; open a new session afterwards.
+
+## Authorization
+
+1. Open `https://oauth.yandex.ru`, create an application of the kind “For API access or debugging”, and add
+   the permissions `wiki:read` and `wiki:write`.
+2. Copy the application **ClientID**.
+3. Open **Settings → Plugins → Yandex Wiki**, paste the ClientID, and press “Open the authorize link”.
+4. Copy the token Yandex prints on the page and paste it into the “OAuth token” field.
+5. Enter the organization id — the “identifier” field in Tracker: Administration → Organizations.
+6. Press “Save and connect”.
+
+The token lives in the profile's secure credential store, not in configuration files: the configuration keeps
+only the name of the reference to it. The same wizard replaces or removes the token.
+
+Verification: send `wiki_status` in the chat. The answer shows the login, the home section, and the
+organization ids — if they match, the tools are ready.
