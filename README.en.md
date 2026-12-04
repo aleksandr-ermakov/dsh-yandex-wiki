@@ -30,18 +30,24 @@ pages.
 
 ## Installation
 
-The plugin installs from GitHub: `github:aleksandr-ermakov/dsh-yandex-wiki`.
+The plugin is published on npm: [`dsh-plugin-yandex-wiki`](https://www.npmjs.com/package/dsh-plugin-yandex-wiki).
 
-**Through the agent** — ask in chat: “install the plugin `github:aleksandr-ermakov/dsh-yandex-wiki`”. The
-agent installs the bundle and enables it.
+**Through the agent** — ask in chat: “install the plugin `dsh-plugin-yandex-wiki`”. The agent installs the
+bundle and enables it.
 
 **In a terminal:**
 
 ```powershell
-dsh plugin add github:aleksandr-ermakov/dsh-yandex-wiki
+dsh plugin add dsh-plugin-yandex-wiki
 ```
 
 Then switch “Yandex Wiki” on the **Plugins** page in the sidebar if it is still off.
+
+**From GitHub** — the same version from the repository:
+
+```powershell
+dsh plugin add github:aleksandr-ermakov/dsh-yandex-wiki
+```
 
 **From a local clone** — for development:
 

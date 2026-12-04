@@ -30,18 +30,24 @@
 
 ## Установка
 
-Плагин ставится из GitHub: `github:aleksandr-ermakov/dsh-yandex-wiki`.
+Плагин опубликован в npm: [`dsh-plugin-yandex-wiki`](https://www.npmjs.com/package/dsh-plugin-yandex-wiki).
 
-**Через агента** — попросите в чате: «поставь плагин `github:aleksandr-ermakov/dsh-yandex-wiki`». Агент
-установит бандл и включит его.
+**Через агента** — попросите в чате: «поставь плагин `dsh-plugin-yandex-wiki`». Агент установит бандл и
+включит его.
 
 **В терминале:**
 
 ```powershell
-dsh plugin add github:aleksandr-ermakov/dsh-yandex-wiki
+dsh plugin add dsh-plugin-yandex-wiki
 ```
 
 После этого включите «Яндекс Вики» на странице **Plugins** в боковой панели, если он ещё выключен.
+
+**Из GitHub** — та же версия из репозитория:
+
+```powershell
+dsh plugin add github:aleksandr-ermakov/dsh-yandex-wiki
+```
 
 **Из локального клона** — для разработки:
 
