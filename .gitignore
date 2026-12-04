@@ -17,3 +17,6 @@ coverage/
 Thumbs.db
 .idea/
 .vscode/
+
+# npm pack artifacts
+*.tgz
