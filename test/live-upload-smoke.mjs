@@ -9,7 +9,7 @@
  * Run: node test/live-upload-smoke.mjs
  */
 
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -83,6 +83,18 @@ try {
   const listed = await call('wiki_list_attachments', { pageId });
   console.log('4. listed   :', listed.count, 'file(s)');
   for (const line of listed.text.split('\n').slice(1)) console.log('   ', line);
+
+  const target = join(dir, 'downloaded.md');
+  const downloaded = await call('wiki_download_attachment', { pageId, fileId: uploaded.id, path: target });
+  const restored = await readFile(downloaded.path, 'utf8');
+  console.log('5. download :', downloaded.bytes, 'bytes ->', downloaded.path);
+  console.log('   roundtrip:', restored === body ? 'identical to the uploaded file' : 'DIFFERENT CONTENT');
+
+  const removed = await call('wiki_delete_attachment', { pageId, fileId: uploaded.id });
+  console.log('6. removed  :', removed.text);
+
+  const after = await call('wiki_list_attachments', { pageId });
+  console.log('7. after    :', after.count, 'file(s) left');
 
   await rm(dir, { recursive: true, force: true });
 } catch (error) {

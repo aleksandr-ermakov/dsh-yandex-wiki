@@ -21,6 +21,8 @@
 | Читает комментарии и отвечает в ветке | `wiki_list_comments`, `wiki_add_comment` |
 | Показывает приложенные файлы со ссылками на скачивание | `wiki_list_attachments` |
 | Прикладывает локальный файл к странице | `wiki_upload_attachment` |
+| Скачивает вложенный файл в локальную папку | `wiki_download_attachment` |
+| Открепляет файл от страницы | `wiki_delete_attachment` |
 | Проверяет подключение и показывает, от чьего имени работает | `wiki_status` |
 
 Вместе с инструментами ставятся два скилла — `yandex-wiki-connect` и `yandex-wiki-pages`: агент сам

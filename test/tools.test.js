@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -41,12 +41,15 @@ function harness(options = {}) {
     let answer = responses[key];
     if (typeof answer === 'function') answer = answer({ url: String(url), body });
     const status = answer === undefined ? 200 : (answer.__status ?? 200);
-    const payload = answer === undefined ? {} : (answer.__status ? answer.body : answer);
+    const payload = answer === undefined ? {} : (answer.__status || answer.__raw !== undefined ? answer.body : answer);
+    const raw = answer !== undefined && typeof answer.__raw === 'string' ? answer.__raw : JSON.stringify(payload ?? {});
     return {
       ok: status < 400,
       status,
       statusText: 'test',
-      text: async () => JSON.stringify(payload ?? {}),
+      headers: new Headers(),
+      text: async () => raw,
+      arrayBuffer: async () => new TextEncoder().encode(raw).buffer,
     };
   };
 
@@ -58,6 +61,7 @@ function harness(options = {}) {
       pageSize: 20,
       maxContentChars: 10_000,
       maxUploadBytes: 1_048_576,
+      maxDownloadBytes: 1_048_576,
     },
     live: {
       orgId: () => options.orgId ?? '1234567890',
@@ -99,7 +103,9 @@ test('every documented tool is registered', () => {
       'wiki_add_comment',
       'wiki_append_content',
       'wiki_create_page',
+      'wiki_delete_attachment',
       'wiki_delete_page',
+      'wiki_download_attachment',
       'wiki_get_page',
       'wiki_list_attachments',
       'wiki_list_comments',
@@ -523,6 +529,106 @@ test('wiki_upload_attachment needs a path and rejects a missing file', async () 
   try {
     await assert.rejects(run(tools, 'wiki_upload_attachment', { pageId: 7 }), /path is required/);
     await assert.rejects(run(tools, 'wiki_upload_attachment', { path: join(tmpdir(), 'no-such-file-42.bin'), pageId: 7 }), /ENOENT|no such file/i);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_download_attachment writes the bytes to a local file', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'wiki-download-'));
+  const target = join(dir, 'note.txt');
+  const { tools, calls, restore } = harness({
+    responses: {
+      'GET /v1/pages/7/attachments': { results: [{ id: 3, name: 'note.txt', mimetype: 'text/plain' }] },
+      'GET /v1/pages/7/attachments/3/download': { __raw: 'hello wiki' },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_download_attachment', { fileId: 3, pageId: 7, path: target });
+    assert.equal(value.bytes, 10);
+    assert.equal(value.path, target);
+    assert.equal(await readFile(target, 'utf8'), 'hello wiki');
+    assert.match(value.text, /Downloaded «note\.txt» \(10 bytes\).*note\.txt/);
+    assert.equal(calls[1].method, 'GET');
+    assert.match(calls[1].path, /\/attachments\/3\/download$/);
+    assert.equal(calls[1].headers.authorization, 'OAuth y0_test_token');
+  } finally {
+    restore();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('wiki_download_attachment writes into an existing directory', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'wiki-download-'));
+  const { tools, restore } = harness({
+    responses: {
+      'GET /v1/pages/7/attachments': { results: [{ id: 3, name: 'note.txt' }] },
+      'GET /v1/pages/7/attachments/3/download': { __raw: 'body' },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_download_attachment', { fileId: 3, pageId: 7, path: dir });
+    assert.equal(value.path, join(dir, 'note.txt'));
+    assert.equal(await readFile(value.path, 'utf8'), 'body');
+  } finally {
+    restore();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('wiki_download_attachment refuses to overwrite without permission', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'wiki-download-'));
+  const target = join(dir, 'note.txt');
+  await writeFile(target, 'old', 'utf8');
+  const { tools, restore } = harness({
+    responses: {
+      'GET /v1/pages/7/attachments': { results: [{ id: 3, name: 'note.txt' }] },
+      'GET /v1/pages/7/attachments/3/download': { __raw: 'new' },
+    },
+  });
+  try {
+    await assert.rejects(run(tools, 'wiki_download_attachment', { fileId: 3, pageId: 7, path: target }), /already exists/);
+    assert.equal(await readFile(target, 'utf8'), 'old');
+    const value = await run(tools, 'wiki_download_attachment', { fileId: 3, pageId: 7, path: target, overwrite: true });
+    assert.equal(value.bytes, 3);
+    assert.equal(await readFile(target, 'utf8'), 'new');
+  } finally {
+    restore();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('wiki_download_attachment rejects an unknown attachment id', async () => {
+  const { tools, restore } = harness({ responses: { 'GET /v1/pages/7/attachments': { results: [] } } });
+  try {
+    await assert.rejects(run(tools, 'wiki_download_attachment', { fileId: 99, pageId: 7 }), /No attachment with id 99 on page 7/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_delete_attachment detaches the file', async () => {
+  const { tools, calls, restore } = harness({
+    responses: {
+      'GET /v1/pages/7/attachments': { results: [{ id: 3, name: 'note.txt' }] },
+      'DELETE /v1/pages/7/attachments/3': { __status: 204, body: {} },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_delete_attachment', { fileId: 3, pageId: 7 });
+    assert.equal(value.name, 'note.txt');
+    assert.match(value.text, /Removed «note\.txt» \(attachment id 3\) from page 7\./);
+    assert.equal(calls[1].method, 'DELETE');
+    assert.match(calls[1].path, /\/attachments\/3$/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_delete_attachment needs a fileId', async () => {
+  const { tools, restore } = harness();
+  try {
+    await assert.rejects(run(tools, 'wiki_delete_attachment', { pageId: 7 }), /fileId is required/);
   } finally {
     restore();
   }

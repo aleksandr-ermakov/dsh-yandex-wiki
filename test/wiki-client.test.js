@@ -22,7 +22,9 @@ function fakeFetch(options) {
       ok: (options.status ?? 200) < 400,
       status: options.status ?? 200,
       statusText: 'test',
+      headers: new Headers(),
       text: async () => raw,
+      arrayBuffer: async () => new TextEncoder().encode(raw).buffer,
     };
   };
 }
@@ -201,28 +203,28 @@ test('descendants resolve a slug to an id first', async () => {
 test('a reserved slug is followed to the address the API names', async () => {
   const urls = [];
   let calls = 0;
+  const respond = (status, payload) => {
+    const raw = JSON.stringify(payload);
+    return {
+      ok: status < 400,
+      status,
+      statusText: 'test',
+      headers: new Headers(),
+      text: async () => raw,
+      arrayBuffer: async () => new TextEncoder().encode(raw).buffer,
+    };
+  };
   const api = client(async (url) => {
     urls.push(String(url));
     calls += 1;
     if (calls === 1) {
-      return {
-        ok: false,
-        status: 404,
-        statusText: 'Not Found',
-        text: async () =>
-          JSON.stringify({
-            error_code: 'RESERVED_SLUG',
-            debug_message: 'Page slug is reserved; client should redirect',
-            details: { redirect_to: 'users/ai' },
-          }),
-      };
+      return respond(404, {
+        error_code: 'RESERVED_SLUG',
+        debug_message: 'Page slug is reserved; client should redirect',
+        details: { redirect_to: 'users/ai' },
+      });
     }
-    return {
-      ok: true,
-      status: 200,
-      statusText: 'OK',
-      text: async () => JSON.stringify({ id: -102, slug: 'users/ai', title: 'Раздел' }),
-    };
+    return respond(200, { id: -102, slug: 'users/ai', title: 'Раздел' });
   });
   const page = await api.pageBySlug('users', []);
   assert.equal(page.id, -102);

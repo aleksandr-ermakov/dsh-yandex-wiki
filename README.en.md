@@ -21,6 +21,8 @@ Requires DeepSeek Harness `>= 0.2.0-rc.1` (verified on `0.2.2-rc.5`).
 | Reads comments and replies in a thread | `wiki_list_comments`, `wiki_add_comment` |
 | Lists attached files with download links | `wiki_list_attachments` |
 | Attaches a local file to a page | `wiki_upload_attachment` |
+| Downloads an attached file into a local folder | `wiki_download_attachment` |
+| Detaches a file from a page | `wiki_delete_attachment` |
 | Verifies the connection and shows the acting account | `wiki_status` |
 
 Two skills ship with the tools — `yandex-wiki-connect` and `yandex-wiki-pages`: the agent handles 401/403/404

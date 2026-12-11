@@ -18,6 +18,11 @@ whenToUse: When finding, reading, or changing a Wiki page, adding a comment, or 
 - `wiki_upload_attachment` — attach a local file (`path`, absolute or relative to the session directory) to a
   page. The file must fit `maxUploadBytes` (50 MiB by default). Wiki scans the file: `check_status` may stay
   `check` for a while before it turns `ready`.
+- `wiki_download_attachment` — save an attachment to a local file: `fileId` from the listing, `path` is a file
+  or an existing directory (default: the session directory, under the attachment name). Existing files are kept
+  unless `overwrite: true`.
+- `wiki_delete_attachment` — detach a file from the page by `fileId`; allowed to the uploader or a page access
+  manager. The bytes are gone with the attachment, so confirm before calling it.
 
 Ids can be negative (a personal section is a service page such as `-102`); `0` is rejected. Content is a
 window: when the answer names an offset, repeat the call with `contentOffset=<nextOffset>`.

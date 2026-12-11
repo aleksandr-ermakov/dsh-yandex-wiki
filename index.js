@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import {
   DEFAULT_BASE_URL,
   DEFAULT_MAX_CONTENT_CHARS,
+  DEFAULT_MAX_DOWNLOAD_BYTES,
   DEFAULT_MAX_UPLOAD_BYTES,
   DEFAULT_PAGE_SIZE,
   DEFAULT_TIMEOUT_MS,
@@ -121,6 +122,12 @@ export const Config = z === undefined
         .max(MAX_UPLOAD_BYTES_CEILING)
         .default(DEFAULT_MAX_UPLOAD_BYTES)
         .description('Ceiling for one uploaded attachment, in bytes. The Wiki service accepts up to 500 MiB.'),
+      maxDownloadBytes: z
+        .number()
+        .min(1_024)
+        .max(MAX_UPLOAD_BYTES_CEILING)
+        .default(DEFAULT_MAX_DOWNLOAD_BYTES)
+        .description('Ceiling for one downloaded attachment, in bytes; it bounds how much memory one call may hold.'),
     });
 
 /** The model-facing guidance registered with the system prompt. */

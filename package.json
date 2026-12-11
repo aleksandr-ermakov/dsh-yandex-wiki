@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-yandex-wiki",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Yandex Wiki connector for DeepSeek Harness: search and read pages, edit content, comments, and attachments, with an authorization wizard that keeps the OAuth token in the profile credential store.",
   "keywords": [
     "deepseek-harness",
