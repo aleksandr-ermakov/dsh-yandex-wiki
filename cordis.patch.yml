@@ -23,3 +23,6 @@
         pageSize: 20
         # How many content characters wiki_get_page returns in one call.
         maxContentChars: 20000
+        # Ceiling for one uploaded attachment, in bytes (50 MiB). The Wiki
+        # service itself accepts up to 500 MiB per file.
+        maxUploadBytes: 52428800

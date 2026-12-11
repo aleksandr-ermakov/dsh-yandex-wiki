@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { registerTools } from '../lib/tools.js';
 
@@ -23,8 +26,17 @@ function harness(options = {}) {
 
   globalThis.fetch = async (url, init) => {
     const parsed = new URL(String(url));
-    const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
-    calls.push({ url: String(url), path: parsed.pathname, method: init.method, headers: init.headers, body });
+    const isJson = typeof init.body === 'string';
+    const body = isJson ? JSON.parse(init.body) : undefined;
+    calls.push({
+      url: String(url),
+      path: parsed.pathname,
+      method: init.method,
+      headers: init.headers,
+      body,
+      rawBody: isJson ? undefined : init.body,
+      contentType: init.headers['content-type'],
+    });
     const key = `${init.method} ${parsed.pathname}`;
     let answer = responses[key];
     if (typeof answer === 'function') answer = answer({ url: String(url), body });
@@ -45,6 +57,7 @@ function harness(options = {}) {
       timeoutMs: 30_000,
       pageSize: 20,
       maxContentChars: 10_000,
+      maxUploadBytes: 1_048_576,
     },
     live: {
       orgId: () => options.orgId ?? '1234567890',
@@ -94,6 +107,7 @@ test('every documented tool is registered', () => {
       'wiki_search',
       'wiki_status',
       'wiki_update_page',
+      'wiki_upload_attachment',
     ]);
     for (const tool of tools.values()) {
       assert.equal(tool.parameters.type, 'object');
@@ -427,6 +441,88 @@ test('wiki_status reports a missing credential service explicitly', async () => 
     );
     const value = await run(tools, 'wiki_status');
     assert.match(value.text, /Credential service: unavailable/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_upload_attachment uploads a local file and attaches it', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'wiki-upload-'));
+  const file = join(dir, 'note.txt');
+  await writeFile(file, 'hello wiki', 'utf8');
+  const { tools, calls, restore } = harness({
+    responses: {
+      'POST /v1/upload_sessions': { session_id: 's-1', status: 'not_started' },
+      'PUT /v1/upload_sessions/s-1/upload_part': { session_id: 's-1', status: 'in_progress' },
+      'POST /v1/upload_sessions/s-1/finish': { session_id: 's-1', status: 'finished' },
+      'POST /v1/pages/7/attachments': {
+        results: [{ id: 3, name: 'note.txt', size: '0.01', mimetype: 'text/plain', download_url: 'https://api/x/3' }],
+      },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_upload_attachment', { path: file, pageId: 7 });
+    assert.equal(value.id, 3);
+    assert.equal(value.name, 'note.txt');
+    assert.match(value.text, /Uploaded «note\.txt»/);
+    assert.match(value.text, /Download: https:\/\/api\/x\/3/);
+    assert.match(value.text, /Source: .*note\.txt$/);
+    assert.deepEqual(calls[0].body, { file_name: 'note.txt', file_size: 10 });
+    assert.equal(calls[1].method, 'PUT');
+    assert.match(calls[1].url, /\/upload_sessions\/s-1\/upload_part\?part_number=1$/);
+    assert.equal(calls[1].contentType, 'application/octet-stream');
+    assert.equal(Buffer.from(calls[1].rawBody).toString('utf8'), 'hello wiki');
+    assert.equal(calls[1].headers.authorization, 'OAuth y0_test_token');
+    assert.equal(calls[2].method, 'POST');
+    assert.match(calls[2].path, /\/finish$/);
+    assert.deepEqual(calls[3].body, { upload_sessions: ['s-1'] });
+  } finally {
+    restore();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('wiki_upload_attachment takes an attachment name override', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'wiki-upload-'));
+  const file = join(dir, 'draft.md');
+  await writeFile(file, '# draft', 'utf8');
+  const { tools, calls, restore } = harness({
+    responses: {
+      'POST /v1/upload_sessions': { session_id: 's-2' },
+      'PUT /v1/upload_sessions/s-2/upload_part': {},
+      'POST /v1/upload_sessions/s-2/finish': {},
+      'POST /v1/pages/7/attachments': { results: [{ id: 4, name: 'Итоговый документ.md' }] },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_upload_attachment', { path: file, pageId: 7, name: 'Итоговый документ.md' });
+    assert.equal(value.name, 'Итоговый документ.md');
+    assert.deepEqual(calls[0].body, { file_name: 'Итоговый документ.md', file_size: 7 });
+  } finally {
+    restore();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('wiki_upload_attachment refuses a file above maxUploadBytes', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'wiki-upload-'));
+  const file = join(dir, 'big.bin');
+  await writeFile(file, Buffer.alloc(64));
+  const { tools, deps, restore } = harness();
+  deps.settings.maxUploadBytes = 32;
+  try {
+    await assert.rejects(run(tools, 'wiki_upload_attachment', { path: file, pageId: 7 }), /maxUploadBytes limit of 32 bytes/);
+  } finally {
+    restore();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('wiki_upload_attachment needs a path and rejects a missing file', async () => {
+  const { tools, restore } = harness();
+  try {
+    await assert.rejects(run(tools, 'wiki_upload_attachment', { pageId: 7 }), /path is required/);
+    await assert.rejects(run(tools, 'wiki_upload_attachment', { path: join(tmpdir(), 'no-such-file-42.bin'), pageId: 7 }), /ENOENT|no such file/i);
   } finally {
     restore();
   }

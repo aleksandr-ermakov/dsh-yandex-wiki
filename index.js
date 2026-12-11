@@ -14,10 +14,12 @@ import { join } from 'node:path';
 import {
   DEFAULT_BASE_URL,
   DEFAULT_MAX_CONTENT_CHARS,
+  DEFAULT_MAX_UPLOAD_BYTES,
   DEFAULT_PAGE_SIZE,
   DEFAULT_TIMEOUT_MS,
   DEFAULT_TOKEN_ENV,
   DEFAULT_WEB_URL,
+  MAX_UPLOAD_BYTES_CEILING,
   authorizeUrl,
   optionalText,
   resolveConfig,
@@ -113,13 +115,19 @@ export const Config = z === undefined
       timeoutMs: z.number().min(1_000).max(120_000).default(DEFAULT_TIMEOUT_MS),
       pageSize: z.number().min(1).max(50).default(DEFAULT_PAGE_SIZE),
       maxContentChars: z.number().min(1_000).max(200_000).default(DEFAULT_MAX_CONTENT_CHARS),
+      maxUploadBytes: z
+        .number()
+        .min(1_024)
+        .max(MAX_UPLOAD_BYTES_CEILING)
+        .default(DEFAULT_MAX_UPLOAD_BYTES)
+        .description('Ceiling for one uploaded attachment, in bytes. The Wiki service accepts up to 500 MiB.'),
     });
 
 /** The model-facing guidance registered with the system prompt. */
 const GUIDANCE =
   'Use wiki_search to find pages by text, wiki_get_page to read a page by slug or numeric id, and wiki_list_descendants to walk the page tree. ' +
   'Use wiki_create_page, wiki_update_page, and wiki_append_content to write: wiki_update_page replaces the whole body, so read the page first and prefer wiki_append_content for a fragment. ' +
-  'Use wiki_list_comments and wiki_add_comment for discussions and wiki_list_attachments for files. ' +
+  'Use wiki_list_comments and wiki_add_comment for discussions, wiki_list_attachments to see files, and wiki_upload_attachment to attach a local file to a page. ' +
   'Cite a page as a markdown link to its wiki.yandex.ru URL. Call wiki_status when a call reports a missing or rejected token.';
 
 /**

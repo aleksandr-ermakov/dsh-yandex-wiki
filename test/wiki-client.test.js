@@ -249,6 +249,63 @@ test('deleting a page returns the recovery token and can be recursive', async ()
   assert.match(url, /\/v1\/pages\/7\?recursive=true$/);
 });
 
+test('an upload session records the file name and size', async () => {
+  let url;
+  let body;
+  const api = client(
+    fakeFetch({
+      body: { session_id: 's-1', status: 'not_started', storage_type: 'mds' },
+      capture: (value, init) => {
+        url = value;
+        body = JSON.parse(init.body);
+      },
+    }),
+  );
+  const session = await api.createUploadSession('note.txt', 10);
+  assert.equal(session.sessionId, 's-1');
+  assert.equal(session.storageType, 'mds');
+  assert.match(url, /\/v1\/upload_sessions$/);
+  assert.deepEqual(body, { file_name: 'note.txt', file_size: 10 });
+});
+
+test('an upload session without an id is a failure', async () => {
+  const api = client(fakeFetch({ body: { status: 'not_started' } }));
+  await assert.rejects(api.createUploadSession('note.txt', 10), (error) => {
+    assert.equal(error.code, 'WIKI_UPLOAD_FAILED');
+    return true;
+  });
+});
+
+test('a part travels as raw bytes with the octet-stream type', async () => {
+  let init;
+  const bytes = new TextEncoder().encode('hello wiki');
+  const api = client(fakeFetch({ body: {}, capture: (_url, request) => (init = request) }));
+  await api.uploadPart('s-1', bytes);
+  assert.equal(init.method, 'PUT');
+  assert.equal(init.headers['content-type'], 'application/octet-stream');
+  assert.deepEqual(Buffer.from(init.body), Buffer.from(bytes));
+});
+
+test('finishing and attaching call the documented endpoints', async () => {
+  const urls = [];
+  const bodies = [];
+  const api = client(
+    fakeFetch({
+      body: { results: [{ id: 3, name: 'note.txt' }] },
+      capture: (url, init) => {
+        urls.push(url);
+        if (typeof init.body === 'string') bodies.push(JSON.parse(init.body));
+      },
+    }),
+  );
+  await api.finishUploadSession('s-1');
+  const attached = await api.attachUploads(7, ['s-1']);
+  assert.equal(attached.results.length, 1);
+  assert.match(urls[0], /\/v1\/upload_sessions\/s-1\/finish$/);
+  assert.match(urls[1], /\/v1\/pages\/7\/attachments$/);
+  assert.deepEqual(bodies[0], { upload_sessions: ['s-1'] });
+});
+
 test('comments on a page are listed', async () => {
   let url;
   const api = client(

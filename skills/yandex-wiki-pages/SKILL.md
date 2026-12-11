@@ -15,6 +15,9 @@ whenToUse: When finding, reading, or changing a Wiki page, adding a comment, or 
   section, `team/project` for a space; there is no root listing. The virtual slug `users` redirects to
   `users/<login>`, followed automatically.
 - `wiki_list_comments`, `wiki_list_attachments` — the comments and files of a page.
+- `wiki_upload_attachment` — attach a local file (`path`, absolute or relative to the session directory) to a
+  page. The file must fit `maxUploadBytes` (50 MiB by default). Wiki scans the file: `check_status` may stay
+  `check` for a while before it turns `ready`.
 
 Ids can be negative (a personal section is a service page such as `-102`); `0` is rejected. Content is a
 window: when the answer names an offset, repeat the call with `contentOffset=<nextOffset>`.

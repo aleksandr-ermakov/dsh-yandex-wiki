@@ -92,6 +92,14 @@ test('commentLines show the author, date, and reply relation', () => {
   assert.equal(commentAuthor({}), '');
 });
 
+test('attachmentLine expands a wiki-relative download path', () => {
+  const line = attachmentLine(
+    { id: 4, name: 'a.md', download_url: '/users/ai/page/.files/a.md' },
+    { webUrl: 'https://wiki.yandex.ru' },
+  );
+  assert.match(line, /\[download\]\(https:\/\/wiki\.yandex\.ru\/users\/ai\/page\/\.files\/a\.md\)$/);
+});
+
 test('attachmentLine shows type, size, and a download link', () => {
   const line = attachmentLine({
     id: 4,
