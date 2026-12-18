@@ -20,8 +20,10 @@ window.__ModuleLoader__.load({
 
     /** Credential reference the Host plugin resolves on every call. */
     const REFERENCE = 'YANDEX_WIKI_TOKEN';
+    /** Package name of the plugin: shown first on its settings page and used as the section id. */
+    const PLUGIN_ID = 'dsh-plugin-yandex-wiki';
     /** Locale namespace owned by this plugin. */
-    const NAMESPACE = 'dsh-plugin-yandex-wiki';
+    const NAMESPACE = PLUGIN_ID;
     /** Profile entry id used by the settings service when discovery fails. */
     const FALLBACK_SETTINGS_NAMESPACE = 'yandex-wiki';
 
@@ -806,6 +808,8 @@ window.__ModuleLoader__.load({
         'div',
         { className: 'dsh-wiki-section' },
         h('style', null, STYLES),
+        // The plugin identifier opens the page, in the secondary caption style.
+        h('p', { className: 'dsh-wiki-muted' }, PLUGIN_ID),
         h('p', { className: 'dsh-wiki-muted' }, t('intro')),
         h(
           'div',
@@ -912,7 +916,7 @@ window.__ModuleLoader__.load({
             slots.register(
               {
                 name: 'settings.section',
-                id: 'dsh-plugin-yandex-wiki',
+                id: PLUGIN_ID,
                 order: 62,
                 label,
                 inject: () => ({ credentials, settings, t }),
@@ -922,7 +926,7 @@ window.__ModuleLoader__.load({
           );
           const disposeIcon = slots.inject('settings.section.icon', () =>
             slots.register(
-              { name: 'settings.section.icon', id: 'dsh-plugin-yandex-wiki' },
+              { name: 'settings.section.icon', id: PLUGIN_ID },
               SectionIcon,
             ),
           );

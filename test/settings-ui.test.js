@@ -30,11 +30,20 @@ test('tabs follow the dsh-ears markup: roles, aria wiring, and arrow-key navigat
 });
 
 test('the navigation icon registers under the same id as the settings section', () => {
+  assert.match(CLIENT, /const PLUGIN_ID = 'dsh-plugin-yandex-wiki'/);
   assert.match(CLIENT, /slots\.inject\('settings\.section\.icon'/);
-  assert.match(CLIENT, /name: 'settings\.section\.icon', id: 'dsh-plugin-yandex-wiki'/);
-  assert.match(CLIENT, /name: 'settings\.section',\s*\n\s*id: 'dsh-plugin-yandex-wiki'/);
+  assert.match(CLIENT, /name: 'settings\.section\.icon', id: PLUGIN_ID/);
+  assert.match(CLIENT, /name: 'settings\.section',\s*\n\s*id: PLUGIN_ID/);
   assert.match(CLIENT, /const size = typeof props\?\.size === 'number'/);
   assert.match(CLIENT, /disposeIcon\(\)/);
+});
+
+test('the plugin identifier is the first line of the settings page, in the secondary style', () => {
+  // The identifier paragraph sits right after the injected stylesheet, before the intro.
+  assert.match(
+    CLIENT,
+    /h\('style', null, STYLES\),\s*\n\s*\/\/[^\n]*\n\s*h\('p', \{ className: 'dsh-wiki-muted' \}, PLUGIN_ID\),\s*\n\s*h\('p', \{ className: 'dsh-wiki-muted' \}, t\('intro'\)\),/,
+  );
 });
 
 test('the icon data URL decodes to icon.svg byte for byte', () => {

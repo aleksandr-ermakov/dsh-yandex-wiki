@@ -65,6 +65,13 @@ test('the client module registers the settings section and its icon id, then ren
 
   // Render the settings page: it starts on the Connection tab.
   const tree = section.component({ t: (key) => key, credentials: undefined, settings: undefined });
+
+  // The identifier opens the page, before the intro; it carries the muted secondary style.
+  const visible = tree.children.filter((node) => node.type !== 'style');
+  assert.equal(visible[0].children.join(''), 'dsh-plugin-yandex-wiki', 'the plugin id is the first line');
+  assert.match(visible[0].props.className, /dsh-wiki-muted/);
+  assert.equal(visible[1].children.join(''), 'intro');
+
   const tablist = find(tree, (node) => node.props?.role === 'tablist');
   assert.ok(tablist, 'tablist is rendered');
   assert.equal(tablist.props['aria-label'], 'tabsLabel');
