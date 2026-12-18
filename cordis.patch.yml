@@ -29,3 +29,7 @@
         # Ceiling for one downloaded attachment, in bytes (50 MiB); it bounds
         # how much memory one download call may hold.
         maxDownloadBytes: 52428800
+        # User instructions for writing and editing articles. The agent reads
+        # them through wiki_article_guidelines, so they cost no context until
+        # then. The settings page edits this field live; it is not a secret.
+        articlePrompt: ''

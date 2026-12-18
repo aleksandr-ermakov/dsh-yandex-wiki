@@ -84,6 +84,17 @@ window.__ModuleLoader__.load({
         clientIdMissing: 'No ClientID saved yet: the authorize link and the agent setup hint need it.',
         credentialReference: 'Credential reference',
         configuredSince: 'Source',
+        articleHeading: 'Article prompt',
+        articleHint:
+          'Rules the agent follows when writing or editing Yandex Wiki articles. The text never sits in the system prompt: the agent reads it through wiki_article_guidelines only when it starts writing. Changes apply immediately, no restart.',
+        articlePlaceholder: 'For example: write in plain language; start with a one-paragraph summary; tag code blocks with a language…',
+        articleSave: 'Save prompt',
+        articleSaving: 'Saving…',
+        articleSaved: 'Prompt saved. The agent will read it on the next wiki_article_guidelines call.',
+        articleCleared: 'Prompt cleared — the agent falls back to the general guidance.',
+        articleClearDraft: 'Clear field',
+        articleTooLong: 'The prompt is longer than 8000 characters.',
+        articleUnavailable: 'Plugin settings are unavailable here; the prompt cannot be saved.',
         readOnly: 'This profile is read-only; the token cannot be saved here.',
       },
       ru: {
@@ -138,6 +149,17 @@ window.__ModuleLoader__.load({
         clientIdMissing: 'ClientID пока не сохранён: без него не собрать ссылку авторизации и подсказку для агента.',
         credentialReference: 'Ссылка на учётные данные',
         configuredSince: 'Источник',
+        articleHeading: 'Промпт для статей',
+        articleHint:
+          'Правила, которым агент следует при написании и правке статей Яндекс Вики. В системный промпт текст не попадает: агент читает его через wiki_article_guidelines, только когда садится писать. Изменения применяются сразу, без перезапуска.',
+        articlePlaceholder: 'Например: пиши простым языком; начинай с абзаца-резюме; у блоков кода указывай язык…',
+        articleSave: 'Сохранить промпт',
+        articleSaving: 'Сохраняем…',
+        articleSaved: 'Промпт сохранён. Агент прочитает его при следующем вызове wiki_article_guidelines.',
+        articleCleared: 'Промпт очищен — агент снова пишет по общим правилам.',
+        articleClearDraft: 'Очистить поле',
+        articleTooLong: 'Промпт длиннее 8000 символов.',
+        articleUnavailable: 'Настройки плагина здесь недоступны: сохранить промпт нельзя.',
         readOnly: 'Профиль доступен только для чтения: сохранить токен здесь нельзя.',
       },
     };
@@ -154,6 +176,7 @@ window.__ModuleLoader__.load({
       .dsh-wiki-label { font-weight: 500; }
       .dsh-wiki-input { box-sizing: border-box; width: 100%; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; }
       .dsh-wiki-input:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+      .dsh-wiki-textarea { min-height: 130px; resize: vertical; line-height: 1.5; font: inherit; }
       .dsh-wiki-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
       .dsh-wiki-button { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 14px; border-radius: 8px; font: inherit; line-height: 1.2; white-space: nowrap; cursor: pointer; text-decoration: none; }
       .dsh-wiki-button:disabled { opacity: 0.55; cursor: default; }
@@ -171,6 +194,8 @@ window.__ModuleLoader__.load({
 
     const CLIENT_ID_PATTERN = /^[A-Za-z0-9._-]{4,128}$/;
     const ORG_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+    /** Longest article prompt the settings page accepts, in characters. */
+    const ARTICLE_PROMPT_LIMIT = 8000;
 
     /**
      * Unwrap a client-side RemoteResult (`{ ok, value }` or `{ ok: false, error }`).
@@ -249,6 +274,10 @@ window.__ModuleLoader__.load({
       const [notice, setNotice] = useState('');
       const [replaceOpen, setReplaceOpen] = useState(false);
       const [clearConfirm, setClearConfirm] = useState(false);
+      const [articlePrompt, setArticlePrompt] = useState('');
+      const [promptBusy, setPromptBusy] = useState(false);
+      const [promptError, setPromptError] = useState('');
+      const [promptNotice, setPromptNotice] = useState('');
 
       const loadToken = async () => {
         if (credentials === undefined) {
@@ -306,6 +335,7 @@ window.__ModuleLoader__.load({
             setStoredClientId(nextClientId);
             setOrgId(nextOrgId);
             setStoredOrgId(nextOrgId);
+            setArticlePrompt(typeof value.articlePrompt === 'string' ? value.articlePrompt : '');
             return;
           } catch (cause) {
             if (attempt < 3) {
@@ -429,6 +459,50 @@ window.__ModuleLoader__.load({
           setError(cause instanceof Error ? cause.message : String(cause));
         } finally {
           setBusy(false);
+        }
+      };
+
+      /**
+       * Persist the article prompt. The field is volatile: a write applies on
+       * the next wiki_article_guidelines call, with no restart and no token
+       * entry needed, so it has its own button.
+       */
+      const saveArticlePrompt = async () => {
+        const value = articlePrompt.replace(/\s+$/, '');
+        if (value.length > ARTICLE_PROMPT_LIMIT) {
+          setPromptError(t('articleTooLong'));
+          return;
+        }
+        if (settings === undefined || typeof settings.update !== 'function') {
+          setPromptError(t('articleUnavailable'));
+          return;
+        }
+        setPromptBusy(true);
+        setPromptError('');
+        setPromptNotice('');
+        try {
+          const candidates = [namespace.ns, `include:${FALLBACK_SETTINGS_NAMESPACE}`, FALLBACK_SETTINGS_NAMESPACE].filter(
+            (candidate, index, all) => typeof candidate === 'string' && candidate.length > 0 && all.indexOf(candidate) === index,
+          );
+          let written = false;
+          let lastError = '';
+          for (const candidate of candidates) {
+            try {
+              unwrap(await settings.update(candidate, { articlePrompt: value }, candidate === namespace.ns ? namespace.revision : undefined));
+              written = true;
+              break;
+            } catch (cause) {
+              lastError = cause instanceof Error ? cause.message : String(cause);
+            }
+          }
+          if (!written) throw new Error(lastError === '' ? 'settings update failed' : lastError);
+          setArticlePrompt(value);
+          setPromptNotice(value.length === 0 ? t('articleCleared') : t('articleSaved'));
+          await loadSettings();
+        } catch (cause) {
+          setPromptError(cause instanceof Error ? cause.message : String(cause));
+        } finally {
+          setPromptBusy(false);
         }
       };
 
@@ -629,6 +703,48 @@ window.__ModuleLoader__.load({
           { className: 'dsh-wiki-card' },
           h('h3', { className: 'dsh-wiki-heading' }, t('setupHeading')),
           statusBody,
+        ),
+        h(
+          'div',
+          { className: 'dsh-wiki-card' },
+          h('h3', { className: 'dsh-wiki-heading' }, t('articleHeading')),
+          h('p', { className: 'dsh-wiki-muted' }, t('articleHint')),
+          h('textarea', {
+            className: 'dsh-wiki-input dsh-wiki-textarea',
+            rows: 8,
+            value: articlePrompt,
+            placeholder: t('articlePlaceholder'),
+            spellCheck: true,
+            'aria-label': t('articleHeading'),
+            onChange: (event) => setArticlePrompt(event.target.value),
+          }),
+          h('p', { className: 'dsh-wiki-muted' }, `${articlePrompt.length} / ${ARTICLE_PROMPT_LIMIT}`),
+          h(
+            'div',
+            { className: 'dsh-wiki-row' },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsh-wiki-button dsh-wiki-primary',
+                disabled: promptBusy,
+                onClick: () => void saveArticlePrompt(),
+              },
+              promptBusy ? t('articleSaving') : t('articleSave'),
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsh-wiki-button dsh-wiki-secondary',
+                disabled: promptBusy || articlePrompt.length === 0,
+                onClick: () => setArticlePrompt(''),
+              },
+              t('articleClearDraft'),
+            ),
+          ),
+          promptError.length > 0 ? h('p', { className: 'dsh-wiki-error' }, promptError) : null,
+          promptNotice.length > 0 ? h('p', { className: 'dsh-wiki-notice' }, promptNotice) : null,
         ),
         h(
           'div',

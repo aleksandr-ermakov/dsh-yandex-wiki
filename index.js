@@ -128,6 +128,13 @@ export const Config = z === undefined
         .max(MAX_UPLOAD_BYTES_CEILING)
         .default(DEFAULT_MAX_DOWNLOAD_BYTES)
         .description('Ceiling for one downloaded attachment, in bytes; it bounds how much memory one call may hold.'),
+      articlePrompt: z
+        .string()
+        .default('')
+        .description(
+          'User instructions for writing and editing Yandex Wiki articles. The agent reads them through wiki_article_guidelines, so they cost no context until then.',
+        )
+        .volatile(),
     });
 
 /** The model-facing guidance registered with the system prompt. */
@@ -135,6 +142,7 @@ const GUIDANCE =
   'Use wiki_search to find pages by text, wiki_get_page to read a page by slug or numeric id, and wiki_list_descendants to walk the page tree. ' +
   'Use wiki_create_page, wiki_update_page, and wiki_append_content to write: wiki_update_page replaces the whole body, so read the page first and prefer wiki_append_content for a fragment. ' +
   'Use wiki_list_comments and wiki_add_comment for discussions, wiki_list_attachments to see files, and wiki_upload_attachment to attach a local file to a page. ' +
+  'Before creating a page or substantially rewriting one, call wiki_article_guidelines and follow the user instructions it returns. ' +
   'Cite a page as a markdown link to its wiki.yandex.ru URL. Call wiki_status when a call reports a missing or rejected token.';
 
 /**
@@ -182,6 +190,9 @@ export function apply(ctx, config) {
   const live = {
     orgId: () => liveText('orgId'),
     clientId: () => liveText('clientId'),
+    // Kept out of the system prompt on purpose: the agent reads it on demand
+    // through wiki_article_guidelines, so an empty or long prompt costs nothing.
+    articlePrompt: () => liveText('articlePrompt'),
     webUrl: () => settings.webUrl,
     authorizeUrl: () => {
       const clientId = liveText('clientId');

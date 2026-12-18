@@ -66,6 +66,7 @@ function harness(options = {}) {
     live: {
       orgId: () => options.orgId ?? '1234567890',
       clientId: () => options.clientId ?? 'abcdef0123456789',
+      articlePrompt: () => options.articlePrompt ?? '',
       webUrl: () => 'https://wiki.yandex.ru',
       authorizeUrl: () => 'https://oauth.yandex.ru/authorize?response_type=token&client_id=abcdef0123456789',
     },
@@ -102,6 +103,7 @@ test('every documented tool is registered', () => {
     assert.deepEqual([...tools.keys()].sort(), [
       'wiki_add_comment',
       'wiki_append_content',
+      'wiki_article_guidelines',
       'wiki_create_page',
       'wiki_delete_attachment',
       'wiki_delete_page',
@@ -120,6 +122,30 @@ test('every documented tool is registered', () => {
       assert.equal(typeof tool.execute, 'function');
       assert.equal(typeof tool.output.render, 'function');
     }
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_article_guidelines returns the configured prompt verbatim', async () => {
+  const { tools, calls, restore } = harness({ articlePrompt: '  Пиши коротко.\nБез воды.  ' });
+  try {
+    const value = await run(tools, 'wiki_article_guidelines');
+    assert.equal(value.configured, true);
+    assert.match(value.text, /Follow these user instructions when writing or substantially editing Yandex Wiki articles:\n\nПиши коротко\.\nБез воды\.$/);
+    assert.equal(calls.length, 0);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_article_guidelines says when no prompt is configured', async () => {
+  const { tools, restore } = harness();
+  try {
+    const value = await run(tools, 'wiki_article_guidelines');
+    assert.equal(value.configured, false);
+    assert.match(value.text, /No custom article prompt is configured/);
+    assert.match(value.text, /Промпт для статей/);
   } finally {
     restore();
   }

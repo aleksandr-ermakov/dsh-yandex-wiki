@@ -29,6 +29,8 @@ window: when the answer names an offset, repeat the call with `contentOffset=<ne
 
 ## Write
 
+- Before creating a page or substantially rewriting one, call `wiki_article_guidelines`: it returns the
+  user's own article-writing instructions (or says none are set), and only then costs context.
 - `wiki_create_page` — `slug`, `title`, optional `content` in YFM.
 - `wiki_append_content` — insert at the top, the bottom, or after an anchor; prefer it for a fragment.
 - `wiki_update_page` — replaces the title and/or the **whole body**; read the page first, or append instead.

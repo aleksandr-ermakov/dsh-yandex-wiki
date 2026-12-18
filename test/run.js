@@ -9,3 +9,4 @@ import './render.test.js';
 import './skills.test.js';
 import './tools.test.js';
 import './client-wiring.test.js';
+import './article-guidelines-wiring.test.js';

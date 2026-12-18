@@ -24,6 +24,7 @@ Requires DeepSeek Harness `>= 0.2.0-rc.1` (verified on `0.2.2-rc.5`).
 | Downloads an attached file into a local folder | `wiki_download_attachment` |
 | Detaches a file from a page | `wiki_delete_attachment` |
 | Verifies the connection and shows the acting account | `wiki_status` |
+| Returns your article-writing prompt | `wiki_article_guidelines` |
 
 Two skills ship with the tools — `yandex-wiki-connect` and `yandex-wiki-pages`: the agent handles 401/403/404
 answers and YFM markup on its own, without instructions from you.
@@ -75,3 +76,11 @@ only the name of the reference to it. The same wizard replaces or removes the to
 
 Verification: send `wiki_status` in the chat. The answer shows the login, the home section, and the
 organization ids — if they match, the tools are ready.
+
+## Article prompt
+
+**Settings → Plugins → Yandex Wiki** has an “Article prompt” field: rules the agent follows when it creates a
+page or substantially rewrites one. The text is not part of the system prompt and costs no context until the
+agent calls `wiki_article_guidelines` while writing; the constant prompt carries only a short pointer to that
+tool. Changes apply immediately, with no restart. An empty field means the agent follows the general plugin
+guidance.
