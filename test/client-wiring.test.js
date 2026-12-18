@@ -34,6 +34,6 @@ test('saved values are shown while the form is closed', () => {
 
 test('the page registers as a settings section', () => {
   assert.match(SOURCE, /name: 'settings\.section'/);
-  assert.match(SOURCE, /id: 'dsh-plugin-yandex-wiki'/);
+  assert.match(SOURCE, /id: 'dsh-yandex-wiki'/);
   assert.match(SOURCE, /ctx\.inject\(\['slots', 'locale', 'remote', 'remote\.credentials', 'remote\.settings'\]/);
 });

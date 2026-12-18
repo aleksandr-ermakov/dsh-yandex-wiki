@@ -1,5 +1,5 @@
 /**
- * dsh-plugin-yandex-wiki: a Yandex Wiki connector for DeepSeek Harness.
+ * dsh-yandex-wiki: a Yandex Wiki connector for DeepSeek Harness.
  *
  * The Host half registers the Wiki tools and the companion skills and reads the
  * OAuth token from the profile credential store on every operation. The Client
@@ -87,7 +87,7 @@ function loadSchemastery() {
 const z = loadSchemastery();
 
 /** Cordis plugin name used by loader diagnostics. */
-export const name = 'dsh-plugin-yandex-wiki';
+export const name = 'dsh-yandex-wiki';
 
 /** Services required before the plugin starts. */
 export const inject = ['tools', 'systemPrompt', 'skills'];

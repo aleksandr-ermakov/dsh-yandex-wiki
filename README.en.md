@@ -33,15 +33,16 @@ Not supported yet: dynamic tables and restoring deleted pages.
 
 ## Installation
 
-The plugin is published on npm: [`dsh-plugin-yandex-wiki`](https://www.npmjs.com/package/dsh-plugin-yandex-wiki).
+The plugin is published on npm: [`dsh-yandex-wiki`](https://www.npmjs.com/package/dsh-yandex-wiki).
+The former package name `dsh-plugin-yandex-wiki` is marked deprecated in npm — install `dsh-yandex-wiki`.
 
-**Through the agent** — ask in chat: “install the plugin `dsh-plugin-yandex-wiki`”. The agent installs the
+**Through the agent** — ask in chat: “install the plugin `dsh-yandex-wiki`”. The agent installs the
 bundle and enables it.
 
 **In a terminal:**
 
 ```powershell
-dsh plugin add dsh-plugin-yandex-wiki
+dsh plugin add dsh-yandex-wiki
 ```
 
 Then switch “Yandex Wiki” on the **Plugins** page in the sidebar if it is still off.

@@ -1,5 +1,5 @@
 /**
- * Client half of dsh-plugin-yandex-wiki.
+ * Client half of dsh-yandex-wiki.
  *
  * Registers one Settings page under Settings → Plugins. The page has two tabs —
  * Connection (the Yandex OAuth wizard) and Article prompt — and a navigation
@@ -10,7 +10,7 @@
  */
 
 window.__ModuleLoader__.load({
-  id: 'dsh-plugin-yandex-wiki',
+  id: 'dsh-yandex-wiki',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
@@ -21,11 +21,11 @@ window.__ModuleLoader__.load({
     /** Credential reference the Host plugin resolves on every call. */
     const REFERENCE = 'YANDEX_WIKI_TOKEN';
     /** Package name of the plugin: shown first on its settings page and used as the section id. */
-    const PLUGIN_ID = 'dsh-plugin-yandex-wiki';
+    const PLUGIN_ID = 'dsh-yandex-wiki';
     /** Locale namespace owned by this plugin. */
     const NAMESPACE = PLUGIN_ID;
     /** Profile entry id used by the settings service when discovery fails. */
-    const FALLBACK_SETTINGS_NAMESPACE = 'yandex-wiki';
+    const FALLBACK_SETTINGS_NAMESPACE = 'dsh-yandex-wiki';
 
     const LINKS = {
       applications: 'https://oauth.yandex.ru',
@@ -895,7 +895,7 @@ window.__ModuleLoader__.load({
           const slots = scoped.slots ?? ctx.slots;
           const locale = scoped.locale ?? ctx.locale;
           if (slots === undefined) {
-            console.error('[dsh-plugin-yandex-wiki] slots service is unavailable; the settings page cannot register');
+            console.error('[dsh-yandex-wiki] slots service is unavailable; the settings page cannot register');
             return;
           }
           const disposeLocale = locale?.register === undefined ? () => {} : locale.register(NAMESPACE, DICTIONARIES);
@@ -935,12 +935,12 @@ window.__ModuleLoader__.load({
             disposeIcon();
             disposeLocale();
           };
-          if (typeof scoped.effect === 'function') scoped.effect(() => dispose, 'dsh-plugin-yandex-wiki settings page');
-          if (typeof console?.info === 'function') console.info('[dsh-plugin-yandex-wiki] settings page registered:', label);
+          if (typeof scoped.effect === 'function') scoped.effect(() => dispose, 'dsh-yandex-wiki settings page');
+          if (typeof console?.info === 'function') console.info('[dsh-yandex-wiki] settings page registered:', label);
         };
 
         if (typeof ctx.inject !== 'function') {
-          console.error('[dsh-plugin-yandex-wiki] context.inject is unavailable; the settings page cannot register');
+          console.error('[dsh-yandex-wiki] context.inject is unavailable; the settings page cannot register');
           return;
         }
         ctx.inject(['slots', 'locale', 'remote', 'remote.credentials', 'remote.settings'], register);

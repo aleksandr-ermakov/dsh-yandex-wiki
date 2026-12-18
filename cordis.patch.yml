@@ -1,8 +1,8 @@
-# dsh-plugin-yandex-wiki bundle patch: one Host row plus the client manifest in package.json.
+# dsh-yandex-wiki bundle patch: one Host row plus the client manifest in package.json.
 # Any field below can be overridden in the profile's own patch layer (later layers win).
 - insert:
-    - id: yandex-wiki
-      name: dsh-plugin-yandex-wiki
+    - id: dsh-yandex-wiki
+      name: dsh-yandex-wiki
       config:
         # Credential reference resolved through the profile credential store.
         # The OAuth token itself never lives in this file; see the setup wizard

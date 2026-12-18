@@ -33,15 +33,16 @@
 
 ## Установка
 
-Плагин опубликован в npm: [`dsh-plugin-yandex-wiki`](https://www.npmjs.com/package/dsh-plugin-yandex-wiki).
+Плагин опубликован в npm: [`dsh-yandex-wiki`](https://www.npmjs.com/package/dsh-yandex-wiki).
+Прежнее имя пакета `dsh-plugin-yandex-wiki` помечено в npm как deprecated — ставьте `dsh-yandex-wiki`.
 
-**Через агента** — попросите в чате: «поставь плагин `dsh-plugin-yandex-wiki`». Агент установит бандл и
+**Через агента** — попросите в чате: «поставь плагин `dsh-yandex-wiki`». Агент установит бандл и
 включит его.
 
 **В терминале:**
 
 ```powershell
-dsh plugin add dsh-plugin-yandex-wiki
+dsh plugin add dsh-yandex-wiki
 ```
 
 После этого включите «Яндекс Вики» на странице **Plugins** в боковой панели, если он ещё выключен.

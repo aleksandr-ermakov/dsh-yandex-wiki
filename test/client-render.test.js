@@ -59,7 +59,7 @@ test('the client module registers the settings section and its icon id, then ren
   const icon = registered.find((entry) => entry.options.name === 'settings.section.icon');
   assert.ok(section, 'settings.section is registered');
   assert.ok(icon, 'settings.section.icon is registered');
-  assert.equal(section.options.id, 'dsh-plugin-yandex-wiki');
+  assert.equal(section.options.id, 'dsh-yandex-wiki');
   assert.equal(icon.options.id, section.options.id, 'the icon id must match the section id');
   assert.deepEqual(injected, ['settings.section', 'settings.section.icon']);
 
@@ -68,7 +68,7 @@ test('the client module registers the settings section and its icon id, then ren
 
   // The identifier opens the page, before the intro; it carries the muted secondary style.
   const visible = tree.children.filter((node) => node.type !== 'style');
-  assert.equal(visible[0].children.join(''), 'dsh-plugin-yandex-wiki', 'the plugin id is the first line');
+  assert.equal(visible[0].children.join(''), 'dsh-yandex-wiki', 'the plugin id is the first line');
   assert.match(visible[0].props.className, /dsh-wiki-muted/);
   assert.equal(visible[1].children.join(''), 'intro');
 

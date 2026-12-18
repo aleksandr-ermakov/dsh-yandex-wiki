@@ -30,7 +30,7 @@ test('tabs follow the dsh-ears markup: roles, aria wiring, and arrow-key navigat
 });
 
 test('the navigation icon registers under the same id as the settings section', () => {
-  assert.match(CLIENT, /const PLUGIN_ID = 'dsh-plugin-yandex-wiki'/);
+  assert.match(CLIENT, /const PLUGIN_ID = 'dsh-yandex-wiki'/);
   assert.match(CLIENT, /slots\.inject\('settings\.section\.icon'/);
   assert.match(CLIENT, /name: 'settings\.section\.icon', id: PLUGIN_ID/);
   assert.match(CLIENT, /name: 'settings\.section',\s*\n\s*id: PLUGIN_ID/);
