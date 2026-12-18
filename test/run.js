@@ -10,3 +10,5 @@ import './skills.test.js';
 import './tools.test.js';
 import './client-wiring.test.js';
 import './article-guidelines-wiring.test.js';
+import './settings-ui.test.js';
+import './client-render.test.js';

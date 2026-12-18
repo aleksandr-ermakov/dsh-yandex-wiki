@@ -79,8 +79,8 @@ organization ids — if they match, the tools are ready.
 
 ## Article prompt
 
-**Settings → Plugins → Yandex Wiki** has an “Article prompt” field: rules the agent follows when it creates a
-page or substantially rewrites one. The text is not part of the system prompt and costs no context until the
-agent calls `wiki_article_guidelines` while writing; the constant prompt carries only a short pointer to that
-tool. Changes apply immediately, with no restart. An empty field means the agent follows the general plugin
-guidance.
+The plugin page in **Settings → Plugins → Yandex Wiki** has two tabs — “Connection” and “Article prompt”.
+The second one holds the rules the agent follows when it creates a page or substantially rewrites one. The text
+is not part of the system prompt and costs no context until the agent calls `wiki_article_guidelines` while
+writing; the constant prompt carries only a short pointer to that tool. Changes apply immediately, with no
+restart. An empty field means the agent follows the general plugin guidance.

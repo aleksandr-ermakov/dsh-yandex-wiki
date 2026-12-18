@@ -1,12 +1,12 @@
 /**
  * Client half of dsh-plugin-yandex-wiki.
  *
- * Registers one Settings page under Settings → Plugins. The page walks the user
- * through the Yandex OAuth flow, stores the token in the profile credential
- * store, and keeps the non-secret ClientID and organization id in the plugin
- * configuration. It uses only the client React surface (createElement/useState/
- * useEffect) and receives the credential and settings remote namespaces through
- * `ctx.inject`.
+ * Registers one Settings page under Settings → Plugins. The page has two tabs —
+ * Connection (the Yandex OAuth wizard) and Article prompt — and a navigation
+ * icon in the settings sidebar. The token goes to the profile credential store;
+ * the non-secret ClientID, organization id, and article prompt stay in the
+ * plugin configuration. It uses only the client React surface and receives the
+ * credential and settings remote namespaces through `ctx.inject`.
  */
 
 window.__ModuleLoader__.load({
@@ -16,6 +16,7 @@ window.__ModuleLoader__.load({
     const h = React.createElement;
     const useState = React.useState;
     const useEffect = React.useEffect;
+    const useRef = React.useRef;
 
     /** Credential reference the Host plugin resolves on every call. */
     const REFERENCE = 'YANDEX_WIKI_TOKEN';
@@ -84,6 +85,9 @@ window.__ModuleLoader__.load({
         clientIdMissing: 'No ClientID saved yet: the authorize link and the agent setup hint need it.',
         credentialReference: 'Credential reference',
         configuredSince: 'Source',
+        tabsLabel: 'Yandex Wiki settings sections',
+        tabConnection: 'Connection',
+        tabArticle: 'Article prompt',
         articleHeading: 'Article prompt',
         articleHint:
           'Rules the agent follows when writing or editing Yandex Wiki articles. The text never sits in the system prompt: the agent reads it through wiki_article_guidelines only when it starts writing. Changes apply immediately, no restart.',
@@ -149,6 +153,9 @@ window.__ModuleLoader__.load({
         clientIdMissing: 'ClientID пока не сохранён: без него не собрать ссылку авторизации и подсказку для агента.',
         credentialReference: 'Ссылка на учётные данные',
         configuredSince: 'Источник',
+        tabsLabel: 'Разделы настроек Яндекс Вики',
+        tabConnection: 'Подключение',
+        tabArticle: 'Промпт для статей',
         articleHeading: 'Промпт для статей',
         articleHint:
           'Правила, которым агент следует при написании и правке статей Яндекс Вики. В системный промпт текст не попадает: агент читает его через wiki_article_guidelines, только когда садится писать. Изменения применяются сразу, без перезапуска.',
@@ -177,6 +184,12 @@ window.__ModuleLoader__.load({
       .dsh-wiki-input { box-sizing: border-box; width: 100%; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; }
       .dsh-wiki-input:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
       .dsh-wiki-textarea { min-height: 130px; resize: vertical; line-height: 1.5; font: inherit; }
+      .dsh-wiki-tabs { display: flex; align-items: flex-end; gap: 24px; margin-top: 2px; border-bottom: 1px solid var(--dsw-alias-border-l2); }
+      .dsh-wiki-tab { position: relative; padding: 7px 1px 9px; border: 0; background: 0 0; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 13px; line-height: 20px; cursor: pointer; }
+      .dsh-wiki-tab:hover, .dsh-wiki-tab[data-active="true"] { color: var(--dsw-alias-label-primary); }
+      .dsh-wiki-tab[data-active="true"]:after, .dsh-wiki-tab:focus-visible:after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--dsw-alias-label-primary); }
+      .dsh-wiki-tab:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; border-radius: 2px; color: var(--dsw-alias-label-primary); }
+      .dsh-wiki-panel { min-width: 0; padding-top: 4px; }
       .dsh-wiki-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
       .dsh-wiki-button { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 14px; border-radius: 8px; font: inherit; line-height: 1.2; white-space: nowrap; cursor: pointer; text-decoration: none; }
       .dsh-wiki-button:disabled { opacity: 0.55; cursor: default; }
@@ -196,6 +209,20 @@ window.__ModuleLoader__.load({
     const ORG_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
     /** Longest article prompt the settings page accepts, in characters. */
     const ARTICLE_PROMPT_LIMIT = 8000;
+
+    /** Tabs of the settings page, in display order. */
+    const TABS = [
+      { id: 'connection', label: 'tabConnection' },
+      { id: 'article', label: 'tabArticle' },
+    ];
+
+    /**
+     * The plugin logo for the settings sidebar. A data URL keeps it in the
+     * client half with no request — the same shape the routerai settings icon
+     * uses. The data URL is produced from icon.svg verbatim; a test compares
+     * the decoded bytes with the file so the two cannot drift.
+     */
+    const SETTINGS_ICON = "data:image/svg+xml,%3C%3Fxml%20version%3D%221.0%22%20encoding%3D%22UTF-8%22%3F%3E%0A%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22434.29%22%20height%3D%22383.07%22%20viewBox%3D%220%200%20434.29%20383.07%22%20role%3D%22img%22%20aria-label%3D%22Yandex%20Wiki%22%3E%0A%20%20%3Cg%20transform%3D%22translate(43.429%2038.307)%20scale(0.8)%22%3E%0A%20%20%20%20%3Cg%20fill%3D%22%235686fe%22%20stroke%3D%22%235686fe%22%20stroke-width%3D%228%22%20stroke-miterlimit%3D%2210%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22m193.78%2C374.83l-153.81-84.8C7.82%2C273.58%2C4%2C235.72%2C4%2C235.72V28.16s2.67-13.33%2C12-19.55c9.34-6.22%2C24.89%2C0%2C24.89%2C0l102.67%2C63.11V30.39c0-4.22%2C0-12.38%2C8.45-20.63%2C6.27-6.12%2C18.77-6.25%2C25.25-2.17l95.63%2C55.24s7.56%2C5.33%2C12%2C12.45c4.45%2C7.11%2C3.11%2C10.22%2C3.11%2C10.22l.19%2C233.33s-2.58%2C31.51-28.63%2C48.89c-25.67%2C17.12-59.54%2C10.78-65.78%2C7.11Z%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22m335.88%2C374.83l-153.81-84.8c-32.15-16.45-35.97-54.31-35.97-54.31V28.16s2.67-13.33%2C12-19.55c9.34-6.22%2C24.89%2C0%2C24.89%2C0l102.67%2C63.11V30.39c0-4.22%2C0-12.38%2C8.45-20.63%2C6.27-6.12%2C18.77-6.25%2C25.25-2.17l95.63%2C55.24s7.56%2C5.33%2C12%2C12.45c4.45%2C7.11%2C3.11%2C10.22%2C3.11%2C10.22l.19%2C233.33s-2.58%2C31.51-28.63%2C48.89c-25.67%2C17.12-59.54%2C10.78-65.78%2C7.11Z%22%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%20%20%3Cg%20fill%3D%22%23fff%22%20stroke%3D%22%235686fe%22%20stroke-width%3D%228%22%20stroke-miterlimit%3D%2210%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22m143.56%2C70.65L40.89%2C7.53c-6.61-3.96-20.03-5.71-28.28.8-6.33%2C5-8.61%2C13.33-8.61%2C18.75v207.56s6.22%2C61.78%2C69.78%2C61.78%2C69.78-61.78%2C69.78-61.78V70.65Z%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22m285.65%2C70.65L182.98%2C7.53c-6.61-3.96-20.03-5.71-28.28.8-6.33%2C5-8.61%2C13.33-8.61%2C18.75v207.56s6.22%2C61.78%2C69.78%2C61.78%2C69.78-61.78%2C69.78-61.78V70.65Z%22%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E%0A";
 
     /**
      * Unwrap a client-side RemoteResult (`{ ok, value }` or `{ ok: false, error }`).
@@ -275,6 +302,8 @@ window.__ModuleLoader__.load({
       const [replaceOpen, setReplaceOpen] = useState(false);
       const [clearConfirm, setClearConfirm] = useState(false);
       const [articlePrompt, setArticlePrompt] = useState('');
+      const [activeTab, setActiveTab] = useState('connection');
+      const tabRefs = useRef([]);
       const [promptBusy, setPromptBusy] = useState(false);
       const [promptError, setPromptError] = useState('');
       const [promptNotice, setPromptNotice] = useState('');
@@ -693,17 +722,42 @@ window.__ModuleLoader__.load({
                   notice.length > 0 ? h('p', { className: 'dsh-wiki-notice' }, notice) : null,
                 );
 
-      return h(
+      const connectionPanel = h(
         'div',
-        { className: 'dsh-wiki-section' },
-        h('style', null, STYLES),
-        h('p', { className: 'dsh-wiki-muted' }, t('intro')),
+        {
+          id: 'dsh-wiki-panel-connection',
+          role: 'tabpanel',
+          'aria-labelledby': 'dsh-wiki-tab-connection',
+          className: 'dsh-wiki-panel dsh-wiki-stack',
+        },
         h(
           'div',
           { className: 'dsh-wiki-card' },
           h('h3', { className: 'dsh-wiki-heading' }, t('setupHeading')),
           statusBody,
         ),
+        h(
+          'div',
+          { className: 'dsh-wiki-card' },
+          h('h3', { className: 'dsh-wiki-heading' }, t('checkHeading')),
+          h('p', { className: 'dsh-wiki-muted' }, t('checkHint')),
+          h(
+            'p',
+            { className: 'dsh-wiki-muted' },
+            `${t('credentialReference')}: `,
+            h('span', { className: 'dsh-wiki-code' }, REFERENCE),
+          ),
+        ),
+      );
+
+      const articlePanel = h(
+        'div',
+        {
+          id: 'dsh-wiki-panel-article',
+          role: 'tabpanel',
+          'aria-labelledby': 'dsh-wiki-tab-article',
+          className: 'dsh-wiki-panel',
+        },
         h(
           'div',
           { className: 'dsh-wiki-card' },
@@ -746,19 +800,82 @@ window.__ModuleLoader__.load({
           promptError.length > 0 ? h('p', { className: 'dsh-wiki-error' }, promptError) : null,
           promptNotice.length > 0 ? h('p', { className: 'dsh-wiki-notice' }, promptNotice) : null,
         ),
+      );
+
+      return h(
+        'div',
+        { className: 'dsh-wiki-section' },
+        h('style', null, STYLES),
+        h('p', { className: 'dsh-wiki-muted' }, t('intro')),
         h(
           'div',
-          { className: 'dsh-wiki-card' },
-          h('h3', { className: 'dsh-wiki-heading' }, t('checkHeading')),
-          h('p', { className: 'dsh-wiki-muted' }, t('checkHint')),
-          h(
-            'p',
-            { className: 'dsh-wiki-muted' },
-            `${t('credentialReference')}: `,
-            h('span', { className: 'dsh-wiki-code' }, REFERENCE),
-          ),
+          { className: 'dsh-wiki-tabs', role: 'tablist', 'aria-label': t('tabsLabel') },
+          TABS.map((tab, index) => {
+            const selected = tab.id === activeTab;
+            return h(
+              'button',
+              {
+                key: tab.id,
+                ref: (element) => {
+                  tabRefs.current[index] = element;
+                },
+                id: `dsh-wiki-tab-${tab.id}`,
+                type: 'button',
+                role: 'tab',
+                className: 'dsh-wiki-tab',
+                'aria-selected': selected,
+                'aria-controls': `dsh-wiki-panel-${tab.id}`,
+                'data-active': selected ? 'true' : undefined,
+                tabIndex: selected ? 0 : -1,
+                onClick: () => setActiveTab(tab.id),
+                onKeyDown: (event) => {
+                  let nextIndex;
+                  switch (event.key) {
+                    case 'ArrowRight':
+                      nextIndex = (index + 1) % TABS.length;
+                      break;
+                    case 'ArrowLeft':
+                      nextIndex = (index - 1 + TABS.length) % TABS.length;
+                      break;
+                    case 'Home':
+                      nextIndex = 0;
+                      break;
+                    case 'End':
+                      nextIndex = TABS.length - 1;
+                      break;
+                    default:
+                      return;
+                  }
+                  event.preventDefault();
+                  setActiveTab(TABS[nextIndex].id);
+                  tabRefs.current[nextIndex]?.focus();
+                },
+              },
+              t(tab.label),
+            );
+          }),
         ),
+        activeTab === 'connection' ? connectionPanel : articlePanel,
       );
+    }
+
+    /**
+     * Settings navigation icon, registered into `settings.section.icon` under
+     * the section id. The settings shell draws the button, label, and a
+     * decorative wrapper and passes the pixel size — as the routerai plugin
+     * does with its logo image.
+     * @param {{size?: number, active?: boolean}} props slot props
+     * @returns {any} React element
+     */
+    function SectionIcon(props) {
+      const size = typeof props?.size === 'number' && props.size > 0 ? props.size : 20;
+      return h('img', {
+        src: SETTINGS_ICON,
+        width: size,
+        height: size,
+        alt: '',
+        style: { display: 'block', flexShrink: 0 },
+      });
     }
 
     return {
@@ -803,8 +920,15 @@ window.__ModuleLoader__.load({
               WikiSettings,
             ),
           );
+          const disposeIcon = slots.inject('settings.section.icon', () =>
+            slots.register(
+              { name: 'settings.section.icon', id: 'dsh-plugin-yandex-wiki' },
+              SectionIcon,
+            ),
+          );
           const dispose = () => {
             disposeSection();
+            disposeIcon();
             disposeLocale();
           };
           if (typeof scoped.effect === 'function') scoped.effect(() => dispose, 'dsh-plugin-yandex-wiki settings page');
