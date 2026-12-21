@@ -53,20 +53,30 @@ arbitrary HTML — the editor will not render it.
 
 Callouts use `{% note <type> "<title>" %}` … `{% endnote %}` with blank lines around the body, as returned
 by `wiki_get_page`. The note type is encoded only by the `<type>` token: `info`, `tip`, `warning`, or
-`alert`. The quoted title is an arbitrary custom heading, not the type name, and the body is arbitrary text:
+`alert`. These are the default titles for the Russian locale:
+
+| `<type>` | Default title |
+|---|---|
+| `info` | `Примечание` |
+| `tip` | `Совет` |
+| `warning` | `Важно` |
+| `alert` | `Внимание` |
+
+The quoted title is an editable custom heading, and the body is arbitrary text:
 
 ```yfm
-{% note info "Короткий заголовок" %}
+{% note info "Примечание" %}
 
 Текст примечания.
 
 {% endnote %}
 ```
 
-The other three types use the same syntax with `tip`, `warning`, or `alert` in place of `info`. The Wiki
-editor inserts the placeholders `"Заголовок примечания"` and `Добавьте содержание для примечания`; they
-are not required values and should be replaced with meaningful content. Likewise, headings such as
-«Примечание», «Совет», «Важно», and «Внимание» are just editable title text, not fixed type labels.
+The other types use the same syntax with `tip`, `warning`, or `alert` in place of `info`; their default
+titles for the Russian locale are listed in the table. A custom heading does not change the note type. The
+Wiki editor starts with the generic placeholders `"Заголовок примечания"` and
+`"Добавьте содержание для примечания"`; they are not required values and should be replaced with the
+type's default title (or a custom heading) and real body text.
 
 Notes can be nested (observed with `info` inside `info`); close the inner note before the outer one:
 
