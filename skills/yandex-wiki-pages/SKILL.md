@@ -52,24 +52,50 @@ arbitrary HTML — the editor will not render it.
 ### Notes
 
 Callouts use `{% note <type> "<title>" %}` … `{% endnote %}` with blank lines around the body, as returned
-by `wiki_get_page`:
+by `wiki_get_page`. The note types in this Wiki are `info`, `tip`, `warning`, and `alert`:
 
 ```yfm
-{% note warning "Требование к логину" %}
+{% note info "Примечание" %}
 
-Текст предупреждения.
+Текст
 
 {% endnote %}
 
-{% note info "Нужны права на репозиторий" %}
+{% note tip "Совет" %}
 
-Текст пояснения.
+Текст
+
+{% endnote %}
+
+{% note warning "Важно" %}
+
+Текст
+
+{% endnote %}
+
+{% note alert "Внимание" %}
+
+Текст
 
 {% endnote %}
 ```
 
-In this Wiki, `warning` and `info` render as callouts. `important` was not recognized (it appeared as plain
-text), so use `warning` for important warnings instead of `important`.
+Notes can be nested (observed with `info` inside `info`); close the inner note before the outer one:
+
+```yfm
+{% note info "Есть вложенное примечание" %}
+
+{% note info "Вложенное примечание" %}
+
+Текст вложенного примечания.
+
+{% endnote %}
+
+{% endnote %}
+```
+
+`important` is not a recognized type in this Wiki: it appeared as plain text. Use one of the four types
+above instead.
 
 ### Banners
 
