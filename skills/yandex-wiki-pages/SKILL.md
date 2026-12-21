@@ -52,33 +52,21 @@ arbitrary HTML — the editor will not render it.
 ### Notes
 
 Callouts use `{% note <type> "<title>" %}` … `{% endnote %}` with blank lines around the body, as returned
-by `wiki_get_page`. The note types in this Wiki are `info`, `tip`, `warning`, and `alert`:
+by `wiki_get_page`. The note type is encoded only by the `<type>` token: `info`, `tip`, `warning`, or
+`alert`. The quoted title is an arbitrary custom heading, not the type name, and the body is arbitrary text:
 
 ```yfm
-{% note info "Примечание" %}
+{% note info "Короткий заголовок" %}
 
-Текст
-
-{% endnote %}
-
-{% note tip "Совет" %}
-
-Текст
-
-{% endnote %}
-
-{% note warning "Важно" %}
-
-Текст
-
-{% endnote %}
-
-{% note alert "Внимание" %}
-
-Текст
+Текст примечания.
 
 {% endnote %}
 ```
+
+The other three types use the same syntax with `tip`, `warning`, or `alert` in place of `info`. The Wiki
+editor inserts the placeholders `"Заголовок примечания"` and `Добавьте содержание для примечания`; they
+are not required values and should be replaced with meaningful content. Likewise, headings such as
+«Примечание», «Совет», «Важно», and «Внимание» are just editable title text, not fixed type labels.
 
 Notes can be nested (observed with `info` inside `info`); close the inner note before the outer one:
 
