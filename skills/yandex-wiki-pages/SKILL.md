@@ -49,6 +49,59 @@ Content is YFM: headings, lists, tables, code, `{% note %}`, embeds such as `{% 
 `page_type` is `wysiwyg` (new editor), `page`, `template`, or `grid` (dynamic table, not supported yet). No
 arbitrary HTML — the editor will not render it.
 
+### Notes
+
+Callouts use `{% note <type> "<title>" %}` … `{% endnote %}` with blank lines around the body, as returned
+by `wiki_get_page`:
+
+```yfm
+{% note warning "Требование к логину" %}
+
+Текст предупреждения.
+
+{% endnote %}
+
+{% note info "Нужны права на репозиторий" %}
+
+Текст пояснения.
+
+{% endnote %}
+```
+
+In this Wiki, `warning` and `info` render as callouts. `important` was not recognized (it appeared as plain
+text), so use `warning` for important warnings instead of `important`.
+
+### Banners
+
+A page-top banner is stored as YFM colon-block markup and returned verbatim by `wiki_get_page`. Use this
+structure (blank lines are part of the observed source):
+
+```yfm
+:::banner{height="auto" width="m" valign="center"}
+
+::banner-title[Gitea]
+
+:::banner-actions
+:button[Открыть](https://example.test/){view="action" color="green" target="_blank"} :button[Подключить](https://wiki.yandex.ru/example/){view="normal" color="gray"}
+:::
+
+::banner-image[](/example/path/.files/banner.png)
+
+:::
+```
+
+- The outer `:::banner{...}` wraps the whole banner and is closed by `:::` at the end. The observed
+  attributes are `height="auto"`, `width="m"`, and `valign="center"`.
+- `::banner-title[...]` is the title. `:::banner-actions` … `:::` contains one or more `:button` blocks,
+  placed on one line and separated by a space. Each button is `:button[Caption](URL){...}`; the observed
+  attributes are `view="action"` (`color="green"`) for the primary button and `view="normal"`
+  (`color="gray"`) for the secondary one. `target="_blank"` was specified only on the primary button.
+- `::banner-image[](/path/.files/file.png)` points to an uploaded Wiki attachment (the example uses an
+  empty image caption/alt text). It follows the actions block, before the closing `:::`.
+
+Only these attribute values and layout are confirmed by the observed page source; do not assume other
+values are supported.
+
 ## Answer
 
 Cite `[Title](https://wiki.yandex.ru/<slug>)`. After a write, state what changed and link it; do not restate
