@@ -97,16 +97,21 @@ above instead.
 
 ### Banners
 
-A page-top banner is stored as YFM colon-block markup and returned verbatim by `wiki_get_page`. Use this
-structure (blank lines are part of the observed source):
+Banners are YFM colon blocks, returned verbatim by `wiki_get_page`. Full observed structure:
 
 ```yfm
 :::banner{height="auto" width="m" valign="center"}
 
-::banner-title[Gitea]
+::banner-title[Заголовок баннера]
+
+:::banner-content
+
+Короткое описание.
+
+:::
 
 :::banner-actions
-:button[Открыть](https://example.test/){view="action" color="green" target="_blank"} :button[Подключить](https://wiki.yandex.ru/example/){view="normal" color="gray"}
+:button[Основная](https://example.test/){view="action" color="green" target="_blank"} :button[Второстепенная](https://wiki.yandex.ru/example/){view="normal" color="gray"}
 :::
 
 ::banner-image[](/example/path/.files/banner.png)
@@ -114,17 +119,38 @@ structure (blank lines are part of the observed source):
 :::
 ```
 
-- The outer `:::banner{...}` wraps the whole banner and is closed by `:::` at the end. The observed
-  attributes are `height="auto"`, `width="m"`, and `valign="center"`.
-- `::banner-title[...]` is the title. `:::banner-actions` … `:::` contains one or more `:button` blocks,
-  placed on one line and separated by a space. Each button is `:button[Caption](URL){...}`; the observed
-  attributes are `view="action"` (`color="green"`) for the primary button and `view="normal"`
-  (`color="gray"`) for the secondary one. `target="_blank"` was specified only on the primary button.
-- `::banner-image[](/path/.files/file.png)` points to an uploaded Wiki attachment (the example uses an
-  empty image caption/alt text). It follows the actions block, before the closing `:::`.
+- The outer `:::banner{...}` is closed by the final `:::`. `::banner-title[...]` and `::banner-image[](...)`
+  are leaf blocks; `:::banner-content` and `:::banner-actions` are containers closed by `:::`. Keep the
+  blank lines and block order shown. Blocks are optional: omit `banner-title`, `banner-content`,
+  `banner-actions`, or `banner-image` to hide it. An empty `::banner-image[]()` adds no visible picture.
+- Outer attributes: `height` accepts `auto`, `s`, `m` (official docs also list `l`); `width` accepts `s`, `m`,
+  `full` (docs also list `l`). On a wide desktop, tested CSS widths were s = 740 px, m = 900 px, full = the
+  content column (1681 px in the test); auto height was 236 px minimum (268 px with longer content), s = 236 px,
+  and m = 300 px. Narrower viewports shrink the blocks.
+- `halign` accepts omitted (left), `center`, or `end`; `valign` accepts omitted (top), `center`, or `bottom`.
+  The tested combinations were `halign="center" valign="center"` and `halign="end" valign="bottom"`.
+  Horizontal centering hides the side image automatically, so do not combine `halign="center"` with an image.
+- `bg-color="blue-light"` adds a translucent blue fill (computed `rgba(82, 130, 255, 0.15)`).
+  `bg-image="/path/.files/file.png"` adds an uploaded background image rendered with
+  `background-size: cover`; it was tested on an `height="s" width="s"` banner. Other color tokens and other
+  background options were not tested.
+- `:::banner-content` holds the description; omit it to hide the description. It accepts formatted text and
+  links, but not lists or tables.
+- `:::banner-actions` holds up to three buttons, space-separated on one line. A button is
+  `:button[Caption](URL){...}`; `(URL)` is optional, as is `target="_blank"`. Verified styles and colors:
 
-Only these attribute values and layout are confirmed by the observed page source; do not assume other
-values are supported.
+| `view` | Style | Verified `color` values |
+|---|---|---|
+| `action` | accent | `blue`, `green`, `red`, `violet` |
+| `normal` | secondary | `gray`, `blue`, `green`, `yellow`, `red`, `violet` |
+| `outline` | outlined | `gray`, `blue`, `green`, `yellow`, `red`, `violet` |
+| `flat` | text only | `standard`, `gray`, `blue`, `green`, `yellow`, `red`, `violet` |
+
+- `::banner-image[](/path/.files/file.png)` adds a side image from an uploaded Wiki attachment. The rendered
+  `<img>` uses `object-fit: cover`, `object-position: 50% 50%`, and `border-radius: 16px`. In the 2560 px browser
+  window, a width-m/auto banner was 900 × 236 px with an image box of 434 × 220 px; a full-width/auto banner was
+  1681 × 236 px with a box of 825 × 220 px. These sizes are viewport-dependent, but the 220 px image height and
+  centered cropping explain why a wide logo can lose its sides.
 
 ## Answer
 
