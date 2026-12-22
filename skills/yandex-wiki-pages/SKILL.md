@@ -123,10 +123,10 @@ Banners are YFM colon blocks, returned verbatim by `wiki_get_page`. Full observe
   are leaf blocks; `:::banner-content` and `:::banner-actions` are containers closed by `:::`. Keep the
   blank lines and block order shown. Blocks are optional: omit `banner-title`, `banner-content`,
   `banner-actions`, or `banner-image` to hide it. An empty `::banner-image[]()` adds no visible picture.
-- Outer attributes: `height` accepts `auto`, `s`, `m` (official docs also list `l`); `width` accepts `s`, `m`,
-  `full` (docs also list `l`). On a wide desktop, tested CSS widths were s = 740 px, m = 900 px, full = the
-  content column (1681 px in the test); auto height was 236 px minimum (268 px with longer content), s = 236 px,
-  and m = 300 px. Narrower viewports shrink the blocks.
+- Outer attributes: both `height` and `width` accept the sizes `s`, `m`, and `l`. In addition, `height`
+  accepts `auto`, and `width` accepts `full`. On a wide desktop, tested CSS widths were s = 740 px, m = 900 px,
+  full = the content column (1681 px in the test); auto height was 236 px minimum (268 px with longer content),
+  s = 236 px, and m = 300 px. The pixel dimensions of `l` were not measured. Narrower viewports shrink the blocks.
 - `halign` accepts omitted (left), `center`, or `end`; `valign` accepts omitted (top), `center`, or `bottom`.
   The tested combinations were `halign="center" valign="center"` and `halign="end" valign="bottom"`.
   Horizontal centering hides the side image automatically, so do not combine `halign="center"` with an image.
