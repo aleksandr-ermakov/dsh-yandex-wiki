@@ -124,9 +124,9 @@ Banners are YFM colon blocks, returned verbatim by `wiki_get_page`. Full observe
   blank lines and block order shown. Blocks are optional: omit `banner-title`, `banner-content`,
   `banner-actions`, or `banner-image` to hide it. An empty `::banner-image[]()` adds no visible picture.
 - Outer attributes: both `height` and `width` accept the sizes `s`, `m`, and `l`. In addition, `height`
-  accepts `auto`, and `width` accepts `full`. On a wide desktop, tested CSS widths were s = 740 px, m = 900 px,
-  full = the content column (1681 px in the test); auto height was 236 px minimum (268 px with longer content),
-  s = 236 px, and m = 300 px. The pixel dimensions of `l` were not measured. Narrower viewports shrink the blocks.
+  accepts `auto`, and `width` accepts `full`. The measured `s`/`m`/`l` dimensions are in the table below.
+  `height="auto"` uses the S height as its minimum (236 px) and grows with content. Narrower viewports cap
+  the width to the available space.
 - `halign` accepts omitted (left), `center`, or `end`; `valign` accepts omitted (top), `center`, or `bottom`.
   The tested combinations were `halign="center" valign="center"` and `halign="end" valign="bottom"`.
   Horizontal centering hides the side image automatically, so do not combine `halign="center"` with an image.
@@ -147,10 +147,34 @@ Banners are YFM colon blocks, returned verbatim by `wiki_get_page`. Full observe
 | `flat` | text only | `standard`, `gray`, `blue`, `green`, `yellow`, `red`, `violet` |
 
 - `::banner-image[](/path/.files/file.png)` adds a side image from an uploaded Wiki attachment. The rendered
-  `<img>` uses `object-fit: cover`, `object-position: 50% 50%`, and `border-radius: 16px`. In the 2560 px browser
-  window, a width-m/auto banner was 900 × 236 px with an image box of 434 × 220 px; a full-width/auto banner was
-  1681 × 236 px with a box of 825 × 220 px. These sizes are viewport-dependent, but the 220 px image height and
-  centered cropping explain why a wide logo can lose its sides.
+  `<img>` uses `object-fit: cover`, `object-position: 50% 50%`, and `border-radius: 16px`. Because `cover`
+  fills the box and center-crops the overflow, an image with a different aspect ratio loses its edges.
+
+#### Banner and side-image sizes
+
+Measured in CSS pixels in a 2560 px browser window wide enough for the L width. Cells are the outer
+banner dimensions:
+
+| `height` \ `width` | `s` | `m` | `l` |
+|---|---|---|---|
+| `s` | 740 × 236 | 900 × 236 | 1200 × 236 |
+| `m` | 740 × 300 | 900 × 300 | 1200 × 300 |
+| `l` | 740 × 420 | 900 × 420 | 1200 × 420 |
+
+The side-image box (`::banner-image`) for the same combinations:
+
+| `height` \ `width` | `s` | `m` | `l` |
+|---|---|---|---|
+| `s` | 354 × 220 | 434 × 220 | 584 × 220 |
+| `m` | 354 × 284 | 434 × 284 | 584 × 284 |
+| `l` | 354 × 404 | 434 × 404 | 584 × 404 |
+
+Width `full` is excluded because it follows the viewport. When a user supplies or selects a banner image
+whose pixel dimensions substantially exceed the target image box—as a rule of thumb, more than about 2×
+its width or height—proactively suggest downscaling or cropping it to fit the box. Also check aspect ratio:
+matching the box (using transparent padding if the whole logo must stay visible) avoids the automatic
+center-cropping. For example, a 3840 × 958 source is far larger than the 434 × 220 box of a banner with
+`width="m"` and `height="auto"` or `height="s"`, and is cropped to roughly its middle half.
 
 ## Answer
 
