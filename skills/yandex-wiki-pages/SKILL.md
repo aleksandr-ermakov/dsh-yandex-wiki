@@ -37,6 +37,8 @@ window: when the answer names an offset, repeat the call with `contentOffset=<ne
 - `wiki_add_comment` — `parentId` with `threadId` replies in a thread.
 - `wiki_delete_page` — deletes a page and returns a recovery token; subpages stay unless `recursive: true`.
   Pass the token on: it restores the page while the organization retention window lasts.
+- `wiki_recover_page` — restores a deleted page by `recoveryToken`; a recursive delete brings the page and its
+  subpages back by one token (`pagesCount` tells how many). Wiki still checks rights and the parent page.
 
 A write issued right after creating a page can answer 403 while Wiki applies the inherited access policy:
 retry once, and treat a persistent 403 as a real rights problem.

@@ -5,7 +5,7 @@
 The plugin connects Yandex Wiki to DeepSeek Harness. Requests run as your own account, so Wiki enforces the
 rights: what you cannot do in the browser, the agent cannot do either.
 
-Requires DeepSeek Harness `>= 0.2.0-rc.1` (verified on `0.2.2-rc.5`).
+Requires DeepSeek Harness `>= 0.2.0-rc.1` (verified on `0.3.0-rc.4`).
 
 ## Capabilities
 
@@ -18,6 +18,7 @@ Requires DeepSeek Harness `>= 0.2.0-rc.1` (verified on `0.2.2-rc.5`).
 | Changes a page title and body | `wiki_update_page` |
 | Appends a fragment at the top, the bottom, or after an anchor | `wiki_append_content` |
 | Deletes a page and returns a recovery token | `wiki_delete_page` |
+| Restores a deleted page from its recovery token | `wiki_recover_page` |
 | Reads comments and replies in a thread | `wiki_list_comments`, `wiki_add_comment` |
 | Lists attached files with download links | `wiki_list_attachments` |
 | Attaches a local file to a page | `wiki_upload_attachment` |
@@ -31,7 +32,7 @@ the agent handles 401/403/404 answers and YFM markup on its own, and migrates an
 editor — converts the markup with a bundled script, creates a `wysiwyg` copy, re-uploads images, and verifies
 the result.
 
-Not supported yet: dynamic tables and restoring deleted pages.
+Not supported yet: dynamic tables.
 
 ## Installation
 

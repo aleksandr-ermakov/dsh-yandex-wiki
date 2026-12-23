@@ -112,6 +112,7 @@ test('every documented tool is registered', () => {
       'wiki_list_attachments',
       'wiki_list_comments',
       'wiki_list_descendants',
+      'wiki_recover_page',
       'wiki_search',
       'wiki_status',
       'wiki_update_page',
@@ -405,7 +406,7 @@ test('wiki_delete_page reports the recovery token', async () => {
     assert.equal(value.recoveryToken, '11111111-2222-3333-4444-555555555555');
     assert.match(value.text, /Deleted page «Старая страница» \(id 42\)/);
     assert.match(value.text, /Subpages were kept/);
-    assert.match(value.text, /POST \/v1\/recovery_tokens\/11111111-2222-3333-4444-555555555555\/recover/);
+    assert.match(value.text, /Recovery token: 11111111-2222-3333-4444-555555555555 — restore it with wiki_recover_page/);
     assert.equal(calls[1].method, 'DELETE');
     assert.doesNotMatch(calls[1].url, /recursive/);
   } finally {
@@ -427,6 +428,74 @@ test('wiki_delete_page can delete subpages and resolves a slug', async () => {
     assert.match(value.text, /Subpages were deleted too/);
     assert.equal(calls[2].method, 'DELETE');
     assert.match(calls[2].url, /recursive=true/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_recover_page restores a page by token and reports it', async () => {
+  const token = '11111111-2222-3333-4444-555555555555';
+  const { tools, calls, restore } = harness({
+    responses: {
+      [`POST /v1/recovery_tokens/${token}/recover`]: { id: 42, slug: 'team/old', pages_count: 1 },
+      'GET /v1/pages/42': { id: 42, slug: 'team/old', title: 'Старая страница' },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_recover_page', { recoveryToken: token });
+    assert.equal(value.id, 42);
+    assert.equal(value.title, 'Старая страница');
+    assert.equal(value.slug, 'team/old');
+    assert.equal(value.pagesCount, 1);
+    assert.match(value.text, /Restored page «Старая страница» \(id 42\)/);
+    assert.match(value.text, /Only this page was restored/);
+    assert.equal(calls[0].method, 'POST');
+    assert.match(calls[0].path, /\/recovery_tokens\/11111111-2222-3333-4444-555555555555\/recover$/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_recover_page mentions the subpages a token brought back', async () => {
+  const token = '22222222-3333-4444-5555-666666666666';
+  const { tools, restore } = harness({
+    responses: {
+      [`POST /v1/recovery_tokens/${token}/recover`]: { id: 43, slug: 'team/root', pages_count: 4 },
+      'GET /v1/pages/43': { id: 43, slug: 'team/root', title: 'Раздел' },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_recover_page', { recoveryToken: token });
+    assert.equal(value.pagesCount, 4);
+    assert.match(value.text, /restored 4 pages \(the page and its subpages\)/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_recover_page still reports a restored page when the title read fails', async () => {
+  const token = '33333333-4444-5555-6666-777777777777';
+  const { tools, restore } = harness({
+    responses: {
+      [`POST /v1/recovery_tokens/${token}/recover`]: { id: 44, slug: 'team/old', pages_count: null },
+      'GET /v1/pages/44': { __status: 500, body: { error_code: 'INTERNAL', debug_message: 'boom' } },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_recover_page', { recoveryToken: token });
+    assert.equal(value.id, 44);
+    assert.equal(value.title, undefined);
+    assert.match(value.text, /Restored page \(id 44\)/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_recover_page requires a recovery token', async () => {
+  const { tools, restore } = harness();
+  try {
+    await assert.rejects(run(tools, 'wiki_recover_page', {}), /recoveryToken is required/);
+    await assert.rejects(run(tools, 'wiki_recover_page', { recoveryToken: 'not-a-token' }), /recoveryToken must be the UUID/);
   } finally {
     restore();
   }

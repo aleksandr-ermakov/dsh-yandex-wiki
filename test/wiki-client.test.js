@@ -251,6 +251,30 @@ test('deleting a page returns the recovery token and can be recursive', async ()
   assert.match(url, /\/v1\/pages\/7\?recursive=true$/);
 });
 
+test('recovering a page posts the token to the recovery endpoint', async () => {
+  let url;
+  let method;
+  const token = '11111111-2222-3333-4444-555555555555';
+  const api = client(
+    fakeFetch({
+      body: { id: 42, slug: 'team/restored', pages_count: 3 },
+      capture: (value, init) => {
+        url = value;
+        method = init.method;
+      },
+    }),
+  );
+  const restored = await api.recoverPage(token);
+  assert.deepEqual(restored, { id: 42, slug: 'team/restored', pagesCount: 3 });
+  assert.equal(method, 'POST');
+  assert.match(url, /\/v1\/recovery_tokens\/11111111-2222-3333-4444-555555555555\/recover$/);
+});
+
+test('recovering a page rejects a token that is not a UUID', async () => {
+  const api = client(fakeFetch({}));
+  await assert.rejects(api.recoverPage('not-a-token'), /recoveryToken must be the UUID/);
+});
+
 test('an upload session records the file name and size', async () => {
   let url;
   let body;
