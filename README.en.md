@@ -33,7 +33,8 @@ the agent handles 401/403/404 answers and YFM markup on its own, and migrates an
 editor — converts the markup with a bundled script, creates a `wysiwyg` copy, re-uploads images, and verifies
 the result. The conversion skill can also replace the page: build a neighbouring draft, delete the original,
 move the draft onto its address, and undo on request by recovering the original from its recovery token while
-keeping the new version as a draft.
+keeping the new version as a draft. If the section forbids adding pages, it leaves the original alone and
+offers to create the converted copy in the user's personal space.
 
 Not supported yet: dynamic tables.
 

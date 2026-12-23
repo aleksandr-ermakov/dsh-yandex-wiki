@@ -39,6 +39,9 @@ test('the shipped skills load with descriptions', () => {
   assert.match(convert.content, /wiki_recover_page/);
   assert.match(convert.content, /replacement-state\.json/);
   assert.match(convert.content, /## Undo/);
+  assert.match(convert.content, /When page creation is forbidden in this location/);
+  assert.match(convert.content, /personal space instead/);
+  assert.match(convert.content, /Do not delete the original/);
 
   const pages = skills.find((skill) => skill.name === 'yandex-wiki-pages');
   assert.match(pages.content, /wiki_move_page/);

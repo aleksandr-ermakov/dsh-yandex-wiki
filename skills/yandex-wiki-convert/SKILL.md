@@ -65,6 +65,11 @@ page address the user names (for example in their personal space). For **replace
 slug `S` as the final address and choose a free neighbouring draft slug `D` in the same parent, for example
 `<S>-new-<short-stamp>`. Check D with `wiki_get_page` before creating anything.
 
+A section may forbid adding new pages (including subpages) even when you can read or edit an existing page in
+it. That blocks a copy into the section and the draft-next-to-the-original step of replace mode. The
+restriction surfaces on `wiki_create_page` before anything is deleted; never delete the original to test it.
+See “When page creation is forbidden in this location” below.
+
 Replacement is only for a **leaf page with no subpages**: call `wiki_list_descendants` and require an empty
 list. Check `wiki_list_comments`; comments are not copied to a new page, so stop and ask if there are any.
 The new page also starts its own revision history and inherits access from the parent, so do not use
@@ -122,6 +127,33 @@ markup; do not use a partially converted file.
   `silent: true` is reasonable for a migration) and read it back again. Compare ignoring only a trailing
   newline; do not edit the converted file to match an unwanted mutation. If the difference persists, report
   the exact differences.
+
+### When page creation is forbidden in this location
+
+Wiki can disable creating pages under a particular parent/cluster even when the existing page is readable
+and editable (for editors, subpage creation may be restricted; `extra_editor`/`author` roles can bypass
+that). `wiki_create_page` then fails with a rights/location error, most likely 403/`FORBIDDEN` or a
+validation message about creation being unavailable in the section. This is not a transient error and must
+not be bypassed.
+
+- **Do not delete the original**, do not call `wiki_move_page` into that location, and do not create the
+  draft elsewhere with the intention of moving it in as a workaround — the same restriction may block the
+  move, and deleting before proving it would put the original at risk. The original stays intact and no
+  recovery token exists yet.
+- Distinguish real location restrictions from `SLUG_OCCUPIED`/invalid-slug errors (choose another free
+  slug at the same place) and from a 403 on a write to a page you have just created (retry that write once
+  while inherited access is applied). If the message is clearly about rights to create in this location,
+  stop the replacement flow.
+- Tell the user plainly that new pages cannot be added in this section. **Propose creating the converted
+  copy in their personal space instead** — for example `users/<login>/<short-page-name>`, based on
+  `wiki_status` / their home section, checked free first. Ask for confirmation before creating there.
+- If the user agrees, use **copy mode** with that personal-space slug: rerun the converter for the new
+  slug (its TOC and image paths must use the personal slug), create and verify the `wysiwyg` page, upload
+  its images, and report it. The original page stays untouched in the old editor. There is nothing to undo
+  because no original was deleted.
+- If the source is already in the personal space or creation there fails too, report the rights problem;
+  do not silently choose another space. Mention that `extra_editor`/`author` access on the original parent
+  would be needed if the user insists on replacing in place.
 
 ### 5. Re-upload the images
 
@@ -231,6 +263,8 @@ to revise it later. It needs the state file (and its token) from the replacement
 - Never run `wiki_delete_page` on the original until the draft at D is fully verified, the token can be
   recorded, and the user confirmed the replacement. Never discard the token before the user accepts.
 
-If the API returns 403 immediately after creating a page, retry once: Wiki may still be applying inherited
-access policy. Treat a persistent 403 as a real rights problem. For general page reading/writing, attachments,
-page moves and recovery, use the `yandex-wiki-pages` and `yandex-wiki-connect` skills.
+If a write (update or attachment upload) returns 403 immediately after creating a page, retry once: Wiki
+may still be applying inherited access policy. That retry rule is not for `wiki_create_page` itself being
+forbidden by the parent's creation restriction — stop and use the personal-space fallback above. Treat a
+persistent 403 as a real rights problem. For general page reading/writing, attachments, page moves and
+recovery, use the `yandex-wiki-pages` and `yandex-wiki-connect` skills.
