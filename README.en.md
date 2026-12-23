@@ -17,6 +17,7 @@ Requires DeepSeek Harness `>= 0.2.0-rc.1` (verified on `0.3.0-rc.4`).
 | Creates a page | `wiki_create_page` |
 | Changes a page title and body | `wiki_update_page` |
 | Appends a fragment at the top, the bottom, or after an anchor | `wiki_append_content` |
+| Moves or renames a page together with its subpages | `wiki_move_page` |
 | Deletes a page and returns a recovery token | `wiki_delete_page` |
 | Restores a deleted page from its recovery token | `wiki_recover_page` |
 | Reads comments and replies in a thread | `wiki_list_comments`, `wiki_add_comment` |
@@ -30,7 +31,9 @@ Requires DeepSeek Harness `>= 0.2.0-rc.1` (verified on `0.3.0-rc.4`).
 Three skills ship with the tools — `yandex-wiki-connect`, `yandex-wiki-pages`, and `yandex-wiki-convert`:
 the agent handles 401/403/404 answers and YFM markup on its own, and migrates an old-editor page to the new
 editor — converts the markup with a bundled script, creates a `wysiwyg` copy, re-uploads images, and verifies
-the result.
+the result. The conversion skill can also replace the page: build a neighbouring draft, delete the original,
+move the draft onto its address, and undo on request by recovering the original from its recovery token while
+keeping the new version as a draft.
 
 Not supported yet: dynamic tables.
 

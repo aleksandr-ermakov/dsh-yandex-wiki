@@ -1,6 +1,6 @@
 ---
 name: yandex-wiki-pages
-description: Read and edit Yandex Wiki pages with the wiki_* tools — search, read with a content window, create, update, append, comments, attachments.
+description: Read and edit Yandex Wiki pages with the wiki_* tools — search, read with a content window, create, update, append, move, delete/recover, comments, attachments.
 whenToUse: When finding, reading, or changing a Wiki page, adding a comment, or walking the subpage tree.
 ---
 
@@ -34,6 +34,10 @@ window: when the answer names an offset, repeat the call with `contentOffset=<ne
 - `wiki_create_page` — `slug`, `title`, optional `content` in YFM.
 - `wiki_append_content` — insert at the top, the bottom, or after an anchor; prefer it for a fragment.
 - `wiki_update_page` — replaces the title and/or the **whole body**; read the page first, or append instead.
+- `wiki_move_page` — moves/renames a page with its subpages (`source`, `target`). The API operation is
+  asynchronous; the tool waits for completion. `dryRun: true` only checks feasibility; `operationId` resumes
+  waiting for an operation that is still pending. The target slug must be free; the tool does not delete or
+  overwrite pages for you.
 - `wiki_add_comment` — `parentId` with `threadId` replies in a thread.
 - `wiki_delete_page` — deletes a page and returns a recovery token; subpages stay unless `recursive: true`.
   Pass the token on: it restores the page while the organization retention window lasts.

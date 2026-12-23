@@ -35,4 +35,11 @@ test('the shipped skills load with descriptions', () => {
     existsSync(join(convert.resourceBase.path, 'scripts', 'convert-legacy-wiki.mjs')),
     'the conversion skill ships its script',
   );
+  assert.match(convert.content, /wiki_move_page/);
+  assert.match(convert.content, /wiki_recover_page/);
+  assert.match(convert.content, /replacement-state\.json/);
+  assert.match(convert.content, /## Undo/);
+
+  const pages = skills.find((skill) => skill.name === 'yandex-wiki-pages');
+  assert.match(pages.content, /wiki_move_page/);
 });

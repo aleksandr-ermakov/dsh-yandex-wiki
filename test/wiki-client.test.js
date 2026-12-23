@@ -275,6 +275,66 @@ test('recovering a page rejects a token that is not a UUID', async () => {
   await assert.rejects(api.recoverPage('not-a-token'), /recoveryToken must be the UUID/);
 });
 
+test('moving a page posts the documented asynchronous operation', async () => {
+  let url;
+  let method;
+  let body;
+  const api = client(
+    fakeFetch({
+      body: { operation: { type: 'move', id: 'op-1' }, dry_run: false, status_url: '/v1/operations/move/op-1' },
+      capture: (value, init) => {
+        url = value;
+        method = init.method;
+        body = JSON.parse(init.body);
+      },
+    }),
+  );
+  const started = await api.movePage('/team/old/', 'team/new', { copyInheritedAccess: true });
+  assert.equal(started.operation.id, 'op-1');
+  assert.equal(method, 'POST');
+  assert.match(url, /\/v1\/pages\/move$/);
+  assert.deepEqual(body, {
+    operations: [{ source: 'team/old', target: 'team/new' }],
+    copy_inherited_access: true,
+  });
+});
+
+test('a dry-run move passes the query flag and omits the access option by default', async () => {
+  let url;
+  let body;
+  const api = client(
+    fakeFetch({
+      body: { operation: { type: 'move', id: 'op-2' }, dry_run: true },
+      capture: (value, init) => {
+        url = value;
+        body = JSON.parse(init.body);
+      },
+    }),
+  );
+  await api.movePage('team/old', 'team/new', { dryRun: true });
+  assert.match(url, /\/v1\/pages\/move\?dry_run=true$/);
+  assert.deepEqual(body, { operations: [{ source: 'team/old', target: 'team/new' }] });
+});
+
+test('move status reads the move operation endpoint and validates its id', async () => {
+  let url;
+  let method;
+  const api = client(
+    fakeFetch({
+      body: { status: 'success', result: { page_count: 2 } },
+      capture: (value, init) => {
+        url = value;
+        method = init.method;
+      },
+    }),
+  );
+  const status = await api.moveOperationStatus('op-1');
+  assert.equal(status.result.page_count, 2);
+  assert.equal(method, 'GET');
+  assert.match(url, /\/v1\/operations\/move\/op-1$/);
+  assert.throws(() => api.moveOperationStatus('   '), /move operation id is required/);
+});
+
 test('an upload session records the file name and size', async () => {
   let url;
   let body;

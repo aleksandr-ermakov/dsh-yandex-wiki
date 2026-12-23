@@ -112,6 +112,7 @@ test('every documented tool is registered', () => {
       'wiki_list_attachments',
       'wiki_list_comments',
       'wiki_list_descendants',
+      'wiki_move_page',
       'wiki_recover_page',
       'wiki_search',
       'wiki_status',
@@ -496,6 +497,86 @@ test('wiki_recover_page requires a recovery token', async () => {
   try {
     await assert.rejects(run(tools, 'wiki_recover_page', {}), /recoveryToken is required/);
     await assert.rejects(run(tools, 'wiki_recover_page', { recoveryToken: 'not-a-token' }), /recoveryToken must be the UUID/);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_move_page starts a move and waits for success', async () => {
+  const { tools, calls, restore } = harness({
+    responses: {
+      'POST /v1/pages/move': { operation: { type: 'move', id: 'move-1' }, dry_run: false },
+      'GET /v1/operations/move/move-1': { status: 'success', result: { page_count: 2 } },
+    },
+  });
+  try {
+    const value = await run(tools, 'wiki_move_page', { source: 'team/draft-new', target: 'team/original' });
+    assert.equal(value.status, 'success');
+    assert.equal(value.operationId, 'move-1');
+    assert.equal(value.pageCount, 2);
+    assert.equal(value.url, 'https://wiki.yandex.ru/team/original');
+    assert.match(value.text, /Moved page team\/draft-new → team\/original/);
+    assert.match(value.text, /Pages moved \(including subpages\): 2/);
+    assert.deepEqual(calls[0].body, { operations: [{ source: 'team/draft-new', target: 'team/original' }] });
+    assert.equal(calls[1].method, 'GET');
+    assert.equal(calls[1].path, '/v1/operations/move/move-1');
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_move_page dry run reports feasibility without waiting', async () => {
+  const { tools, calls, restore } = harness({
+    responses: { 'POST /v1/pages/move': { operation: { type: 'move', id: 'move-2' }, dry_run: true } },
+  });
+  try {
+    const value = await run(tools, 'wiki_move_page', {
+      source: 'team/draft-new',
+      target: 'team/original',
+      dryRun: true,
+      copyInheritedAccess: true,
+    });
+    assert.equal(value.status, 'dry_run_ok');
+    assert.equal(value.dryRun, true);
+    assert.match(value.text, /Dry run passed: move team\/draft-new → team\/original is possible; nothing was moved/);
+    assert.equal(calls.length, 1);
+    assert.match(calls[0].url, /\/v1\/pages\/move\?dry_run=true$/);
+    assert.equal(calls[0].body.copy_inherited_access, true);
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_move_page reports a failed operation clearly', async () => {
+  const { tools, restore } = harness({
+    responses: {
+      'POST /v1/pages/move': { operation: { type: 'move', id: 'move-3' }, dry_run: false },
+      'GET /v1/operations/move/move-3': { status: 'failed', result: { page_count: 0 } },
+    },
+  });
+  try {
+    await assert.rejects(
+      run(tools, 'wiki_move_page', { source: 'team/draft-new', target: 'team/original' }),
+      /Move operation move-3 failed[\s\S]*Code: WIKI_MOVE_FAILED[\s\S]*"page_count":0/,
+    );
+  } finally {
+    restore();
+  }
+});
+
+test('wiki_move_page can resume waiting by operation id and validates arguments', async () => {
+  const { tools, calls, restore } = harness({
+    responses: { 'GET /v1/operations/move/move-4': { status: 'success', result: { page_count: 1 } } },
+  });
+  try {
+    const value = await run(tools, 'wiki_move_page', { operationId: 'move-4' });
+    assert.equal(value.status, 'success');
+    assert.equal(value.pageCount, 1);
+    assert.equal(value.text, 'Move operation move-4 completed: status success.\nPages moved (including subpages): 1.');
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].method, 'GET');
+    await assert.rejects(run(tools, 'wiki_move_page', {}), /pass source and target, or an operationId/);
+    await assert.rejects(run(tools, 'wiki_move_page', { source: 'team/only-source' }), /pass source and target, or an operationId/);
   } finally {
     restore();
   }

@@ -141,6 +141,7 @@ export const Config = z === undefined
 const GUIDANCE =
   'Use wiki_search to find pages by text, wiki_get_page to read a page by slug or numeric id, and wiki_list_descendants to walk the page tree. ' +
   'Use wiki_create_page, wiki_update_page, and wiki_append_content to write: wiki_update_page replaces the whole body, so read the page first and prefer wiki_append_content for a fragment. ' +
+  'Use wiki_move_page to move or rename a page with its subpages once the target slug is free. ' +
   'Use wiki_list_comments and wiki_add_comment for discussions, wiki_list_attachments to see files, and wiki_upload_attachment to attach a local file to a page. ' +
   'Before creating a page or substantially rewriting one, call wiki_article_guidelines and follow the user instructions it returns. ' +
   'Cite a page as a markdown link to its wiki.yandex.ru URL. Call wiki_status when a call reports a missing or rejected token.';
