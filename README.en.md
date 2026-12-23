@@ -26,8 +26,10 @@ Requires DeepSeek Harness `>= 0.2.0-rc.1` (verified on `0.2.2-rc.5`).
 | Verifies the connection and shows the acting account | `wiki_status` |
 | Returns your article-writing prompt | `wiki_article_guidelines` |
 
-Two skills ship with the tools — `yandex-wiki-connect` and `yandex-wiki-pages`: the agent handles 401/403/404
-answers and YFM markup on its own, without instructions from you.
+Three skills ship with the tools — `yandex-wiki-connect`, `yandex-wiki-pages`, and `yandex-wiki-convert`:
+the agent handles 401/403/404 answers and YFM markup on its own, and migrates an old-editor page to the new
+editor — converts the markup with a bundled script, creates a `wysiwyg` copy, re-uploads images, and verifies
+the result.
 
 Not supported yet: dynamic tables and restoring deleted pages.
 

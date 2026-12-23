@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { loadSkills, parseSkillDocument } from '../lib/skills.js';
 
@@ -19,12 +21,18 @@ test('a document without frontmatter keeps its body', () => {
 
 test('the shipped skills load with descriptions', () => {
   const skills = loadSkills();
-  assert.equal(skills.length, 2);
+  assert.equal(skills.length, 3);
   const names = skills.map((skill) => skill.name).sort();
-  assert.deepEqual(names, ['yandex-wiki-connect', 'yandex-wiki-pages']);
+  assert.deepEqual(names, ['yandex-wiki-connect', 'yandex-wiki-convert', 'yandex-wiki-pages']);
   for (const skill of skills) {
     assert.ok(skill.description.length > 20, `${skill.name} needs a description`);
     assert.ok(skill.content.length > 200, `${skill.name} needs instructions`);
     assert.equal(skill.resourceBase.kind, 'directory');
   }
+
+  const convert = skills.find((skill) => skill.name === 'yandex-wiki-convert');
+  assert.ok(
+    existsSync(join(convert.resourceBase.path, 'scripts', 'convert-legacy-wiki.mjs')),
+    'the conversion skill ships its script',
+  );
 });

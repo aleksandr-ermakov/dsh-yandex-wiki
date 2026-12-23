@@ -6,6 +6,7 @@
 import './config.test.js';
 import './wiki-client.test.js';
 import './render.test.js';
+import './convert-legacy-wiki.test.js';
 import './skills.test.js';
 import './tools.test.js';
 import './client-wiring.test.js';

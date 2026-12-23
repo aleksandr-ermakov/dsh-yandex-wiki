@@ -47,7 +47,7 @@
   "scripts": {
     "test": "node test/run.js",
     "test:runner": "node --test test/",
-    "check": "node --check index.js && node --check client.js && node --check lib/config.js && node --check lib/wiki-client.js && node --check lib/render.js && node --check lib/tools.js && node --check lib/skills.js",
+    "check": "node --check index.js && node --check client.js && node --check lib/config.js && node --check lib/wiki-client.js && node --check lib/render.js && node --check lib/tools.js && node --check lib/skills.js && node --check skills/yandex-wiki-convert/scripts/convert-legacy-wiki.mjs",
     "pack:check": "npm pack --dry-run"
   },
   "dsh": {
