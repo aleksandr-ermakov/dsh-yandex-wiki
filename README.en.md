@@ -5,7 +5,7 @@
 The plugin connects Yandex Wiki to DeepSeek Harness. Requests run as your own account, so Wiki enforces the
 rights: what you cannot do in the browser, the agent cannot do either.
 
-Requires DeepSeek Harness `>= 0.2.0-rc.1` (verified on `0.3.0-rc.4`).
+Requires DeepSeek Harness `>= 0.2.0-rc.1` (verified on `0.3.0-rc.5`).
 
 ## Capabilities
 

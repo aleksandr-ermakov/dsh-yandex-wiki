@@ -180,6 +180,9 @@ window.__ModuleLoader__.load({
       .dsh-wiki-details { display: flex; flex-direction: column; gap: 4px; }
       .dsh-wiki-heading { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; }
       .dsh-wiki-muted { margin: 0; color: var(--dsw-alias-label-secondary); line-height: 1.5; }
+      .dsh-wiki-plugin-id { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.4; }
+      .dsh-wiki-section[data-stretched="true"] { min-height: 100%; }
+      .dsh-wiki-section[data-stretched="true"] .dsh-wiki-plugin-id { order: 99; margin-top: auto; align-self: flex-end; text-align: right; }
       .dsh-wiki-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; }
       .dsh-wiki-field { display: flex; flex-direction: column; gap: 6px; }
       .dsh-wiki-label { font-weight: 500; }
@@ -306,6 +309,8 @@ window.__ModuleLoader__.load({
       const [articlePrompt, setArticlePrompt] = useState('');
       const [activeTab, setActiveTab] = useState('connection');
       const tabRefs = useRef([]);
+      const [stretched, setStretched] = useState(false);
+      const rootRef = useRef(null);
       const [promptBusy, setPromptBusy] = useState(false);
       const [promptError, setPromptError] = useState('');
       const [promptNotice, setPromptNotice] = useState('');
@@ -386,6 +391,45 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         void loadSettings();
       }, [settings]);
+
+      useEffect(() => {
+        const node = rootRef.current;
+        if (node === null || typeof node.getBoundingClientRect !== 'function') return undefined;
+        const measure = () => {
+          const rect = node.getBoundingClientRect();
+          const viewportWidth = typeof window === 'undefined' ? 0 : window.innerWidth || 0;
+          if (viewportWidth <= 0 || rect.width <= 0) return;
+          // Find the scroll area that hosts the page: the Settings dialog column or a page body.
+          let area = node.parentElement;
+          let areaWidth = 0;
+          while (area !== null && area !== undefined) {
+            const style = typeof getComputedStyle === 'function' ? getComputedStyle(area) : undefined;
+            if (style !== undefined && (style.overflowY === 'auto' || style.overflowY === 'scroll') && area.clientWidth > 0) {
+              areaWidth = area.clientWidth;
+              break;
+            }
+            area = area.parentElement;
+          }
+          if (areaWidth <= 0) areaWidth = viewportWidth;
+          // A bounded Settings dialog (824px shell with a 212px nav) keeps its scroll column well
+          // under 70% of a wide window. A page — the narrow full-width Settings layout or the
+          // Plugins page, whose column stretches up to its 960px cap — owns most of the window.
+          // Under 75% of that area the column is compact again, so the identifier returns on top.
+          const pageLevel = areaWidth >= viewportWidth * 0.7;
+          setStretched(pageLevel && rect.width >= areaWidth * 0.75);
+        };
+        measure();
+        window.addEventListener('resize', measure);
+        if (typeof ResizeObserver !== 'function') {
+          return () => window.removeEventListener('resize', measure);
+        }
+        const observer = new ResizeObserver(measure);
+        observer.observe(node);
+        return () => {
+          observer.disconnect();
+          window.removeEventListener('resize', measure);
+        };
+      }, []);
 
       useEffect(() => {
         if (!clearConfirm) return undefined;
@@ -806,10 +850,16 @@ window.__ModuleLoader__.load({
 
       return h(
         'div',
-        { className: 'dsh-wiki-section' },
+        {
+          className: 'dsh-wiki-section',
+          ref: rootRef,
+          'data-stretched': stretched ? 'true' : 'false',
+          'data-plugin-settings-root': PLUGIN_ID,
+        },
         h('style', null, STYLES),
-        // The plugin identifier opens the page, in the secondary caption style.
-        h('p', { className: 'dsh-wiki-muted' }, PLUGIN_ID),
+        // The identifier stays first in DOM order; the CSS moves it to the bottom right when the
+        // page stretches to the window (rule UI-9).
+        h('p', { className: 'dsh-wiki-plugin-id' }, PLUGIN_ID),
         h('p', { className: 'dsh-wiki-muted' }, t('intro')),
         h(
           'div',

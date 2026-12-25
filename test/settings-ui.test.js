@@ -38,12 +38,33 @@ test('the navigation icon registers under the same id as the settings section', 
   assert.match(CLIENT, /disposeIcon\(\)/);
 });
 
-test('the plugin identifier is the first line of the settings page, in the secondary style', () => {
+test('the plugin identifier is the first line of a bounded page, in the secondary caption style', () => {
   // The identifier paragraph sits right after the injected stylesheet, before the intro.
   assert.match(
     CLIENT,
-    /h\('style', null, STYLES\),\s*\n\s*\/\/[^\n]*\n\s*h\('p', \{ className: 'dsh-wiki-muted' \}, PLUGIN_ID\),\s*\n\s*h\('p', \{ className: 'dsh-wiki-muted' \}, t\('intro'\)\),/,
+    /h\('style', null, STYLES\),\s*\n\s*(?:\/\/[^\n]*\n\s*)*h\('p', \{ className: 'dsh-wiki-plugin-id' \}, PLUGIN_ID\),\s*\n\s*h\('p', \{ className: 'dsh-wiki-muted' \}, t\('intro'\)\),/,
   );
+  assert.match(CLIENT, /\.dsh-wiki-plugin-id \{[^}]*color: var\(--dsw-alias-label-secondary\)[^}]*font-size: 12px/);
+  assert.match(CLIENT, /\.dsh-wiki-section\[data-stretched="true"\] \{ min-height: 100%; \}/);
+  assert.match(
+    CLIENT,
+    /\.dsh-wiki-section\[data-stretched="true"\] \.dsh-wiki-plugin-id \{[^}]*order: 99;[^}]*margin-top: auto;[^}]*align-self: flex-end/,
+  );
+});
+
+test('the identifier position follows the measured container: bottom right on a stretching page', () => {
+  assert.match(CLIENT, /'data-stretched': stretched \? 'true' : 'false'/);
+  assert.match(CLIENT, /'data-plugin-settings-root': PLUGIN_ID/);
+  assert.match(CLIENT, /new ResizeObserver\(measure\)/);
+  assert.match(CLIENT, /observer\.observe\(node\)/);
+  assert.match(CLIENT, /window\.addEventListener\('resize', measure\)/);
+  // The page area is the scrollable ancestor; a page-level area and a column that fills it mean
+  // the page stretches to the window. A bounded Settings dialog column stays below both limits.
+  assert.match(CLIENT, /getComputedStyle\(area\)/);
+  assert.match(CLIENT, /style\.overflowY === 'auto' \|\| style\.overflowY === 'scroll'/);
+  assert.match(CLIENT, /areaWidth >= viewportWidth \* 0\.7/);
+  assert.match(CLIENT, /rect\.width >= areaWidth \* 0\.75/);
+  assert.match(CLIENT, /observer\.disconnect\(\)/);
 });
 
 test('the icon data URL decodes to icon.svg byte for byte', () => {
